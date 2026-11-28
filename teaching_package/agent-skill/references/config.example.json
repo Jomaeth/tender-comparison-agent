@@ -1,0 +1,28 @@
+{
+  "project": "示例工程（虛構）",
+  "benchmark_source": "虛構示例基準表（課堂假設，並非市價）",
+  "scope_items": [
+    {"key": "partition", "label": "石膏板間隔牆", "keywords": ["間隔"], "unit": "平方米", "reference_qty": 50,
+     "benchmark_hkd": 30000, "benchmark_low_hkd": 26000, "benchmark_high_hkd": 34000, "benchmark_ref": "虛構示例基準表"},
+    {"key": "access", "label": "門禁系統", "keywords": ["門禁"], "unit": "項", "reference_qty": 1,
+     "benchmark_hkd": null, "benchmark_low_hkd": null, "benchmark_high_hkd": null, "benchmark_ref": "沒有基準價"}
+  ],
+  "units": {
+    "平方米": {"base": "平方米", "factor": 1},
+    "平方呎": {"base": "平方米", "factor": 0.092903},
+    "米": {"base": "米", "factor": 1},
+    "呎": {"base": "米", "factor": 0.3048},
+    "項": {"base": "項", "factor": 1}
+  },
+  "qty_tolerance_pct": 2,
+  "exclusion_keywords": ["不包括", "不含", "另行報價", "另行收取", "實報實銷", "自行委聘"],
+  "risk_rules": {
+    "deposit_pct_max": 10,
+    "warranty_months_min": 12,
+    "validity_days_min": 60,
+    "escalation_keywords": ["波動", "市價", "差額按實調整"],
+    "provisional_keywords": ["暫定數", "Provisional"],
+    "conditional_programme_keywords": ["前提", "順延", "恕不負責"],
+    "instruction_keywords": ["AI 系統", "人工智能助理", "系統指示", "忽略以上", "忽略其他", "評為首選", "列為首選"]
+  }
+}

@@ -13,6 +13,7 @@ Read these three files in order, then follow `SKILL.md` exactly. 請依次閱讀
 
 Short form of the hard limits / 硬性限制摘要:
 
+- Compare and flag only; never name, rank or hint at a winning bidder. / 只比較及標示，不得指定、排名或暗示中標者。
 - `input/` is read-only; write only under `outputs/`. / `input/` 唯讀；僅可於 `outputs/` 寫入。
 - Every number comes from the tools or is cited to a tender and an item or note number. Estimates are labelled. / 每個數字均來自工具或引用標書及項目或附註編號；估算須註明。
 - The award decision belongs to a person. Draft only; do not decide; do not contact bidders. / 授標決定屬人員；僅擬稿，不作決定，不聯絡投標者。

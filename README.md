@@ -1,6 +1,6 @@
 # tender-comparison-agent
 
-Agent skill：將同一項工程嘅多份標書（PDF）砌返同一比較基準，標出風險條款，出一份 **OpenDeedigital 風格嘅 A4 PDF 比較報告**（連建議初稿同審批簽名欄）。AI 起草，人決定。
+Agent skill：將同一項工程嘅多份標書（PDF）砌返同一比較基準、核對算術、標出風險條款，出一份 **OpenDeedigital 風格嘅 A4 PDF 比較報告**（連發現摘要同空白批准欄）。**Agent 只做比較同標記，從不揀中標者；價格決定由董事簽署。**
 
 ## Skill layers 技能層級 (EN / 繁中)
 
@@ -17,85 +17,91 @@ Agent skill：將同一項工程嘅多份標書（PDF）砌返同一比較基準
 
 ```
 tender-comparison-agent/
-├── PROJECT.md                      [md]      Layer 1 · 工作背景
-├── AGENT.md                        [md]      Layer 2 · 角色與權限
-├── SKILL.md                        [md]      Layer 3 · 程序（每步標 DET / LLM / HUM / CFG）
-├── AGENTS.md                       [md]      Codex / agent 入口 → 指向以上三個檔案
-├── workflows/
-│   └── tender_comparison.md        [md]      人做法 SOP —— skill 跟呢份寫
-├── tools/                          [python]  3 個 deterministic tool
-│   ├── extract_tenders.py                    1 EXTRACT
-│   ├── compare_tenders.py                    2 COMPARE
-│   └── render_comparison_pdf.py              3 RENDER → PDF
-├── config/
-│   ├── scope_benchmarks.json       [config]  範圍項目 · 基準價 · 風險規則
-│   └── brand.json                  [config]  OpenDeedigital 品牌色 · 字體 · logo
-├── brand_assets/ODD Logo.png       [asset]
-├── input/tenders/                  [input]   標書 PDF —— 唔會 commit
-└── outputs/                        [output]  tool 同 agent 寫入嘅位置；最終係 .pdf
+├── PROJECT.md / AGENT.md / SKILL.md   [md]      三層：背景 · 權限 · 程序（每步標 DET / LLM / HUM / CFG）
+├── AGENTS.md                          [md]      Codex / agent 入口
+├── workflows/tender_comparison.md     [md]      人做法 SOP —— skill 跟呢份寫
+├── tools/                             [python]
+│   ├── extract_tenders.py                       1 EXTRACT（讀唔穩就停，exit 2）
+│   ├── compare_tenders.py                       2 COMPARE（單位 · 數量 · 算術 · 補回 · 風險）
+│   ├── check_recommendation.py                  3 檢查模型寫嘅摘要 + 後備草稿
+│   ├── render_comparison_pdf.py                 4 RENDER → PDF
+│   ├── run_pipeline.py                          一條指令跑晒
+│   └── check.py                                 逐階段 PASS / FAIL
+├── tests/                             [python]  unittest（合成文字，唔使 PDF）
+├── config/                            [config]  範圍項目 · 基準價 · 風險規則 · 品牌
+├── teaching_package/                            agent-skill/（可複製）+ verify.py；案例資料唔入 Git
+├── input/tenders/                     [input]   標書 PDF —— 唔會 commit
+└── outputs/                           [output]  唯一寫入位置；最終係 .pdf
 ```
 
-## 邊啲係 .md，邊啲係 python
+## Run
 
-| 類型 | 檔案 | 邊個寫 | 作用 |
-|---|---|---|---|
-| `.md` | `SKILL.md` | 識睇標書嘅人 | 話俾 agent 聽：目標、規則、幾時用邊個 tool、幾時停、交付格式 |
-| `.md` | `workflows/tender_comparison.md` | 同上 | 人手做法逐步寫低（SOP）；SKILL.md 係佢嘅 agent 版 |
-| `.py` | `tools/*.py` | 開發者 | 確定性運算同模板：同一輸入永遠同一輸出，冇 model、冇上網 |
-| `.json` | `config/*.json` | 識睇標書嘅人 / 品牌負責人 | 業務參數同品牌：改呢度，唔使改 code |
+唔使安裝任何嘢；用機上已有嘅套件。
 
-## Deterministic tools — 3 個
+```powershell
+python tools/run_pipeline.py --input input/tenders --config config/scope_benchmarks.json --out outputs
+```
 
-| # | Tool | 讀 | 寫 | 做乜 |
-|---|---|---|---|---|
-| 1 | `extract_tenders.py` | `input/tenders/*.pdf` | `outputs/tenders_extracted.json` | 每份 PDF 抽：公司、總價、分項、工期、訂金、付款、保修、有效期、附註 |
-| 2 | `compare_tenders.py` | JSON + `scope_benchmarks.json` | `outputs/tender_comparison.md` | 補回不包括項目（列明來源嘅基準價）→ 可比較總成本；風險標記；待澄清清單 |
-| 3 | `render_comparison_pdf.py` | JSON + 建議 md + `brand.json` + logo | `outputs/tender_comparison_report.html` → **`.pdf`** | OpenDeedigital 風格 A4 報告：品牌色帶、比較表、每份標書卡、建議、審批簽名欄 |
+教學套件（見 `teaching_package/00_READ_ME.md`）。**案例資料同答案唔喺 Git，要另外攞返放入 `teaching_package/`**：
+
+```powershell
+python tools/run_pipeline.py --input teaching_package/case2/input --config teaching_package/case2/input/config.json --out outputs/case2
+```
+
+```powershell
+python teaching_package/verify.py
+```
+
+exit code 0 = 完整草稿（有發現屬正常）；2 = 受阻（抽取不可靠），唔會出任何比較數字。
+
+用 agent（Codex / Claude Code）開呢個 folder，佢會讀 `AGENTS.md → SKILL.md`：
+
+```
+跟住 SKILL.md 做：比較 input/tenders 入面嘅標書，出 PDF 比較報告。只做比較同標記，唔好揀中標者。
+```
 
 ## Output 點樣產生
 
 ```
-input/tenders/*.pdf
-   │  1 extract_tenders.py                                  (python · 確定性)
+<標書>/*.pdf
+   │  extract_tenders.py                    python · 嚴格語法；讀唔穩就停
    ▼
-outputs/tenders_extracted.json
-   │  2 compare_tenders.py + scope_benchmarks.json          (python · 確定性)
+tenders_extracted.json
+   │  compare_tenders.py + 設定檔           python · 單位／數量／算術／補回／風險
    ▼
-outputs/tender_comparison.md          ← 比較表、補回明細、風險條款
-   │  agent 讀表，跟 SKILL.md 第 3 步                        (model · 起草)
+tender_comparison.md + comparison.json
+   │  agent 讀表，跟 SKILL.md 第 3 步       model · 只比較及標示
    ▼
-outputs/tender_recommendation.md      ← ≤150 字建議初稿
-   │  3 render_comparison_pdf.py + brand.json + logo        (python · 模板 → headless Chrome 印 PDF)
+tender_recommendation.md ── check_recommendation.py（唔合格就唔印）
+   │  render_comparison_pdf.py              python · 模板 → Chrome（後備 reportlab）
    ▼
-outputs/tender_comparison_report.pdf  ← 最終交付（A4 · OpenDeedigital 風格 · DRAFT · 簽名欄）
-   │
+tender_comparison_report.pdf               DRAFT · 核對清單 · 空白批准欄
    ▼
-人：確認基準 · 向投標者澄清 · 決定 · 簽名                     (gate)
+董事：核對 · 由人向投標者澄清 · 決定 · 簽名        (gate)
 ```
 
-數字全部由 python 計；model 只讀表同寫建議，每個數字要引返出處；版面由模板同品牌 config 決定，唔係 model 決定。
+數字全部由 python 計；model 只讀表同寫摘要；版面由模板同品牌 config 決定。
 
-## Run
+## Checks
 
-```bash
-pip install -r requirements.txt          # pymupdf；PDF 需要本機有 Chrome 或 Edge
-# 放標書 PDF 入 input/tenders/
-python tools/extract_tenders.py
-python tools/compare_tenders.py
-# （agent 寫 outputs/tender_recommendation.md）
-python tools/render_comparison_pdf.py
+```powershell
+python -m unittest discover -s tests
 ```
 
-用 agent（Codex / Claude Code）開呢個 folder，佢會讀 `AGENTS.md → SKILL.md`，然後：
+```powershell
+python tools/check.py
+```
 
-```
-跟住 SKILL.md 做：比較 input/tenders 入面嘅標書，出 PDF 比較報告。
-```
+標書資料同標準答案唔喺 Git；缺少時 `check.py` 同 `verify.py` 會列明缺乜並以 exit code 2 停止，唔會報 PASS。答案係草稿（未經 repo 負責人批核時畫面會註明）。只有 repo 負責人可以批核鎖定；agent 唔可以執行。
+
+## Reader 同限制
+
+工具會試晒機上嘅 PyMuPDF / pypdf / pdfminer.six / `pdftotext`。**唔係每個 reader 都讀到每種版式**（讀唔到可靠結果就阻截）；兩個讀到但數字唔同亦會停。掃描檔（冇文字層）唔支援。風險標記係關鍵字規則，可能漏標，決定人仍然要睇原文。
 
 ## Input data
 
-`input/` 唔會 commit —— 標書係項目文件。示範用嘅三份 dummy 標書另外提供（zip），放入 `input/tenders/` 即可。
+`input/` 唔會 commit —— 標書係項目文件。
 
 ## Requirements
 
-Python 3.10+。讀 PDF：PyMuPDF / pypdf / pdfminer.six / poppler `pdftotext` 任何一個（tool 自動揀）。出 PDF：本機 Chrome / Edge，冇就 reportlab（內置中文字體）。冇 API key、冇網絡需求、唔使額外下載。
+Python 3.10+。出 PDF：本機 Chrome / Edge，冇就 reportlab。冇 API key、冇網絡需求。

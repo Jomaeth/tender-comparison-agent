@@ -1,7 +1,8 @@
-# One PDF text reader is enough — the tools use whichever is installed
-# (PyMuPDF -> pypdf -> pdfminer.six -> poppler pdftotext). pypdf is the lightest.
+# Nothing is installed during a run or a class: the tools use what is already present.
+# For setting up a new machine only (a person decides):
+# at least one PDF text reader (PyMuPDF, pypdf, pdfminer.six, or the pdftotext program).
 pypdf>=4.0
-# PDF output: headless Chrome/Edge if present, otherwise reportlab (built-in CJK font).
+# PDF output: headless Chrome/Edge if present, otherwise reportlab.
 reportlab>=4.0
 # Optional, faster text layer:
 # pymupdf>=1.24

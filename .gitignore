@@ -25,3 +25,13 @@ input/*
 !input/tenders/
 input/tenders/*
 !input/tenders/.gitkeep
+
+
+# demo data and answers stay on disk (they go to Drive), never into Git
+teaching_package/*
+!teaching_package/agent-skill/
+!teaching_package/00_READ_ME.md
+!teaching_package/verify.py
+checks-draft/
+checks-locked/
+demo/
