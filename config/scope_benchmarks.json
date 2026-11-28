@@ -5,7 +5,7 @@
     {"key": "aircon",   "label": "冷氣風口及風喉改動（連平衡測試）",     "keywords": ["冷氣"],            "benchmark_hkd": 132000, "benchmark_ref": "Tender A 第 6 項"},
     {"key": "fire",     "label": "消防裝置改動及 FS251 呈報",             "keywords": ["消防", "FS251"],   "benchmark_hkd": 166000, "benchmark_ref": "Tender A 第 7 項"},
     {"key": "acoustic", "label": "會議室隔音 / 聲學工程",                 "keywords": ["隔音", "聲學"],    "benchmark_hkd": 98000,  "benchmark_ref": "Tender A 第 8 項"},
-    {"key": "waste",    "label": "清拆廢料運輸及堆填區處置",               "keywords": ["廢料"],            "benchmark_hkd": 45000,  "benchmark_ref": "Tender B 附註 3（HK$35,000–50,000 中位數）"}
+    {"key": "waste",    "label": "清拆廢料運輸及堆填區處置",               "keywords": ["廢料"],            "benchmark_hkd": 42500,  "benchmark_low_hkd": 35000, "benchmark_high_hkd": 50000, "benchmark_ref": "Tender B 附註 3（HK$35,000–50,000 中位數）"}
   ],
   "exclusion_keywords": ["不包括", "不含", "另行報價", "另行收取", "實報實銷", "自行委聘"],
   "risk_rules": {
