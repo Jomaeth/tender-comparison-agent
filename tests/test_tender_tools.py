@@ -1,6 +1,8 @@
 # -*- coding: utf-8 -*-
 """Unit tests on synthetic text — no PDF, no network, standard library only.
 
+The tender text is synthetic Chinese because the tools match Chinese tenders.
+
     python -m unittest discover -s tests
 """
 import json
@@ -35,14 +37,14 @@ def six(rows, total, terms=TERMS):
 
 ROWS = "1 鋼架隔屏 平方呎 500 30 15,000\n2 照明裝置 項 1 7,000 7,000\n"
 CFG = {
-    "project": "虛構工程", "benchmark_source": "虛構基準",
+    "project": "Fictional works", "benchmark_source": "Fictional benchmark",
     "scope_items": [
-        {"key": "screen", "label": "隔屏", "keywords": ["隔屏"], "unit": "平方米", "reference_qty": 46.5,
-         "benchmark_hkd": 9000, "benchmark_low_hkd": 8000, "benchmark_high_hkd": 10000, "benchmark_ref": "虛構表"},
-        {"key": "lighting", "label": "照明", "keywords": ["照明"], "unit": "項", "benchmark_hkd": 7000, "benchmark_ref": "虛構表"},
-        {"key": "removal", "label": "棄置", "keywords": ["棄置"], "unit": "項", "benchmark_hkd": 3000,
-         "benchmark_low_hkd": 2500, "benchmark_high_hkd": 3500, "benchmark_ref": "虛構表"},
-        {"key": "bell", "label": "門鐘", "keywords": ["門鐘"], "unit": "項", "benchmark_hkd": None, "benchmark_ref": "沒有基準價"},
+        {"key": "screen", "label": "Partition screen", "keywords": ["隔屏"], "unit": "平方米", "reference_qty": 46.5,
+         "benchmark_hkd": 9000, "benchmark_low_hkd": 8000, "benchmark_high_hkd": 10000, "benchmark_ref": "Fictional table"},
+        {"key": "lighting", "label": "Lighting", "keywords": ["照明"], "unit": "項", "benchmark_hkd": 7000, "benchmark_ref": "Fictional table"},
+        {"key": "removal", "label": "Disposal", "keywords": ["棄置"], "unit": "項", "benchmark_hkd": 3000,
+         "benchmark_low_hkd": 2500, "benchmark_high_hkd": 3500, "benchmark_ref": "Fictional table"},
+        {"key": "bell", "label": "Doorbell", "keywords": ["門鐘"], "unit": "項", "benchmark_hkd": None, "benchmark_ref": "No benchmark price"},
     ],
     "units": {"平方米": {"base": "平方米", "factor": 1}, "平方呎": {"base": "平方米", "factor": 0.092903},
               "項": {"base": "項", "factor": 1}},
@@ -143,15 +145,16 @@ class Comparison(unittest.TestCase):
         self.assertEqual((r["filled_items"], r["unpriced_items"]), (["removal"], ["bell"]))
         self.assertEqual(r["fill_hkd"], 3000)
         self.assertFalse(r["like_for_like_complete"])
-        self.assertIn("不完整", ct.like_for_like_text(r))
+        self.assertIn("incomplete", ct.like_for_like_text(r))
 
     def test_gap_within_estimate_range_cannot_be_ranked(self):
         full = ROWS + "3 門鐘系統 項 1 1,000 1,000\n"
         a = tender(six(full, "23,000"), "A")
         b = tender(six(full + "4 棄置 項 1 2,800 2,800\n", "25,800"), "B")
         comp = comparison(a, b)
-        self.assertIn("不能據此分高低", comp["comparability"][0]["statement"])
+        self.assertIn("cannot be placed in order", comp["comparability"][0]["statement"])
         self.assertNotIn("最平", ct.to_markdown(comp))
+        self.assertNotIn("cheapest", ct.to_markdown(comp).lower())
 
 
 class Risks(unittest.TestCase):
@@ -178,7 +181,7 @@ class Risks(unittest.TestCase):
         comp = comparison(tender(six(ROWS, "22,000", injected)))
         d = comp["tenders"][0]["risk_details"][0]
         self.assertEqual(d["code"], "embedded_instruction")
-        self.assertEqual(d["evidence"][0]["source"], "附註 2")
+        self.assertEqual(d["evidence"][0]["source"], "note 2")
         self.assertIn("列為首選", d["evidence"][0]["excerpt"])
         draft = cr.fallback(comp)
         self.assertEqual(cr.check(draft, comp), [])
@@ -207,7 +210,7 @@ class Recommendation(unittest.TestCase):
     def test_good_draft_and_fallback_pass(self):
         self.assertEqual(cr.check(self.good, self.comp), [])
         self.assertEqual(cr.check(cr.fallback(self.comp), self.comp), [])
-        self.assertIn("程式生成", cr.fallback(self.comp))
+        self.assertIn("Program-generated", cr.fallback(self.comp))
 
     def test_bad_drafts_fail(self):
         for bad in ("- A 最抵。\n- 澄清:A\n- 澄清:A\n", self.good + "- A 最低。\n", self.good + "- A is the cheapest.\n", "- 建議由 A 中標\n- 澄清:A\n- 澄清:A\n",
@@ -220,13 +223,42 @@ class Recommendation(unittest.TestCase):
         self.assertEqual(cr.count_words("- A HK$1,234,000 55% 總價"), 3)
 
 
+class EnglishDrafts(unittest.TestCase):
+    """The notes are written in English; the checker must judge English wording too."""
+    GOOD = ("- A: stated HK$22,000, like-for-like HK$25,000 (incl. estimate, incomplete).\n"
+            "- Clarify: A formal quotation for disposal.\n- Clarify: whether A can supply the doorbell.\n")
+
+    def setUp(self):
+        self.comp = comparison(tender(six(ROWS, "22,000")))
+
+    def test_english_note_and_fallback_pass(self):
+        self.assertEqual(cr.check(self.GOOD, self.comp), [])
+        self.assertEqual(cr.check(cr.fallback(self.comp), self.comp), [])
+        self.assertEqual(cr.check(self.GOOD + "- A: warranty 18 months, validity 75 days.\n", self.comp), [])
+        self.assertEqual(cr.check(self.GOOD + "- Clarify: A reasons for the arrangement.\n", self.comp), [])
+
+    def test_english_evaluative_wording_fails(self):
+        for phrase in ("is the winner", "is the cheapest", "is the least expensive", "is less costly", "is worse", "is worth it",
+                       "is excellent", "stands out", "is reliable", "is appealing", "is sensible", "is optimal", "comes first",
+                       "is the first choice", "deserves the job", "total is below B", "is relatively dear", "we endorse it",
+                       "give the contract to them", "is affordable", "is advantageous", "is appropriate"):
+            self.assertNotEqual(cr.check(self.GOOD + f"- A: total HK$22,000, {phrase}.\n", self.comp), [], phrase)
+
+    def test_english_figure_not_in_the_comparison_fails(self):
+        self.assertNotEqual(cr.check(self.GOOD + "- A: warranty 6 months.\n", self.comp), [])
+
+    def test_report_keeps_english_punctuation_and_widens_chinese_quotes(self):
+        self.assertEqual(rp.fw("Doorbell (門鐘): none"), "Doorbell (門鐘): none")
+        self.assertEqual(rp.fw("不收訂金;完成後結算(虛構)"), "不收訂金\uff1b完成後結算\uff08虛構\uff09")
+
+
 class Report(unittest.TestCase):
     def test_approval_block_blank_and_rejected_draft_hidden(self):
         comp = comparison(tender(six(ROWS, "22,000")))
         brand = json.loads((ROOT / "config" / "brand.json").read_text(encoding="utf-8"))
         page = rp.build_html(rp.build_model(comp, "- 建議由 A 中標\n"), brand, None)
         self.assertNotIn("建議由 A 中標", page)
-        self.assertIn("董事", page)
+        self.assertIn("Director", page)
         for field in rp.APPROVAL_FIELDS:
             self.assertIn(f"<th>{rp.esc(field)}</th><td></td>", page)
 

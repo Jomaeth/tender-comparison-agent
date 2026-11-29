@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Regression tests for the QA round-1 findings. Synthetic values only."""
+"""Regression tests for the QA round-1 findings. Synthetic values only; Chinese strings exercise the Chinese matchers."""
 import contextlib
 import io
 import json
@@ -51,7 +51,7 @@ class Q1_CheckerRejectsPicking(unittest.TestCase):
 
     def test_model_note_is_labelled_for_a_person_to_read(self):
         block = rp.recommendation_block(self.comp, GOOD)
-        self.assertIn("必須由人逐句閱讀", block["origin"])
+        self.assertIn("a person must read it sentence by sentence", block["origin"])
 
 
 class Q2_PartialExclusion(unittest.TestCase):
@@ -93,7 +93,7 @@ class Q4_Deposit(unittest.TestCase):
             self.assertTrue(ex.read_deposit(text)[1], text)
         r = one(terms=TERMS.replace(PAY, "訂金另議"))
         self.assertIn("deposit", r["risk_flags"])
-        self.assertIn("須人手核對", r["risk_details"][0]["text"])
+        self.assertIn("by hand", r["risk_details"][0]["text"])
 
 
 class Q5_Q9_Negation(unittest.TestCase):
@@ -146,12 +146,12 @@ class Q12_Q13_Q18_Fallback(unittest.TestCase):
         comp = comparison(tender(six(ROWS, "22,000", terms)))
         draft = cr.fallback(comp)
         self.assertEqual(cr.check(draft, comp), [])
-        for need in ("含估算", "附註 1", "付款", "保修", "能否鎖定最終價", "付款、保修"):
+        for need in ("incl. estimate", "note 1", "payment", "warranty", "whether the final price can be fixed", "payment, warranty"):
             self.assertIn(need, draft)
-        self.assertIn("含估算", ct.like_for_like_text(comp["tenders"][0]))
-        self.assertIn("後備草稿", rp.recommendation_block(comp, None)["origin"])
-        quoting = GOOD + "- A 附註 1 並非程式生成。\n"
-        self.assertIn("模型", rp.recommendation_block(comp, quoting)["origin"])
+        self.assertIn("incl. estimate", ct.like_for_like_text(comp["tenders"][0]))
+        self.assertIn("fallback draft", rp.recommendation_block(comp, None)["origin"])
+        quoting = GOOD + "- A note 1 is not Program-generated.\n"
+        self.assertIn("model", rp.recommendation_block(comp, quoting)["origin"])
 
 
 class Q14_Q16_Safety(unittest.TestCase):
@@ -178,8 +178,8 @@ class Q14_Q16_Safety(unittest.TestCase):
 class Q15_Units(unittest.TestCase):
     def test_unconvertible_unit_reaches_checklist_and_clarifications(self):
         comp = comparison(tender(six("1 鋼架隔屏 套 1 5,000 5,000\n", "5,000")))
-        self.assertTrue(any("未能換算單位:A" in x for x in ct.checklist(comp)))
-        self.assertTrue(any("單位及數量" in x for x in ct.clarifications(comp)))
+        self.assertTrue(any("Units not converted: A" in x for x in ct.checklist(comp)))
+        self.assertTrue(any("unit and quantity" in x for x in ct.clarifications(comp)))
 
 
 if __name__ == "__main__":

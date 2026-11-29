@@ -1,38 +1,39 @@
-# PROJECT.md — 工作背景 / Work context
+# PROJECT.md — Work context
 
-## 目的 / Purpose
+## Purpose
 
-同一工程有多份標書時，在簽署前做同一基準比較。決策人：董事。
 Before signing, put several tenders for one job on the same basis. Decision owner: a director.
 
-## 資料夾 / Folder
+## Folder
 
-| 路徑 | Control | 內容 |
+| Path | Control | Content |
 |---|---|---|
-| `SKILL.md` `AGENT.md` `PROJECT.md` | `[LLM]` / `[HUM]` | 程序、權限、背景 |
-| `scripts/` | `[DET]` | 抽取、比較、摘要檢查、報告、一條指令管線 |
-| `references/` | `[CFG]` | 品牌設定、設定檔範本、人手程序 |
-| `brand_assets/` | — | 報告標誌 |
+| `SKILL.md` `AGENT.md` `PROJECT.md` | `[LLM]` / `[HUM]` | Procedure, authority, context |
+| `scripts/` | `[DET]` | Extraction, comparison, note check, report, one-command pipeline |
+| `references/` | `[CFG]` | Brand settings, configuration template, human procedure |
+| `brand_assets/` | — | Report logo |
 
-整個資料夾可複製使用。Copy the whole folder to use it.
+Copy the whole folder to use it.
 
-## 輸入 / Inputs
+## Inputs
 
-- `<input>`：每名投標者一份有文字層的 PDF，檔名 `Tender_<代號>_<公司>.pdf`。
-- 分項表：`項目 | 工程內容 | 單位 | 數量 | 單價 (HK$) | 金額 (HK$)`；總價行 `投標總價 <金額>`。
-- 條款欄：`施工期`、`付款條款`、`保修期`、`標書有效期`；附註以 `1. ` 起編號。
-- `<config>`：見 `references/config.example.json`。
+The tools read Chinese tenders, so the labels below are matched as written.
 
-版式不符者工具會停止而不是猜測。Layouts that do not fit are blocked, not guessed.
+- `<input>`: one PDF with a text layer per bidder, named `Tender_<code>_<company>.pdf`.
+- Price table: `項目 | 工程內容 | 單位 | 數量 | 單價 (HK$) | 金額 (HK$)` (item, description, unit, quantity, unit rate, amount); total line `投標總價 <amount>`.
+- Term fields: `施工期` (programme), `付款條款` (payment terms), `保修期` (warranty), `標書有效期` (validity); notes numbered from `1. `.
+- `<config>`: see `references/config.example.json`.
 
-## 設定 / Configuration `[CFG]`
+Layouts that do not fit are blocked, not guessed.
 
-`scope_items[]`（範圍項目、基本單位、參考數量、基準價及高低值，可為 `null`）、`units`（換算系數）、`exclusion_keywords`、`risk_rules`（門檻、關鍵字、`instruction_keywords`）、`qty_tolerance_pct`（預設 2）。
+## Configuration `[CFG]`
 
-## 環境 / Environment
+`scope_items[]` (scope item, base unit, reference quantity, benchmark price with low and high values, may be `null`), `units` (conversion factors), `exclusion_keywords`, `risk_rules` (thresholds, keywords, `instruction_keywords`), `qty_tolerance_pct` (default 2).
 
-Python 3.10 或以上；任何一個 PDF 文字讀取工具（PyMuPDF、pypdf、pdfminer.six、pdftotext）；PDF 用 Chrome 或 Edge，否則 reportlab。執行期間毋須網絡，不安裝任何東西。
+## Environment
 
-## 資料保密 / Data
+Python 3.10 or later; any one PDF text reader (PyMuPDF, pypdf, pdfminer.six, pdftotext); Chrome or Edge for PDF, otherwise reportlab. No network is needed during a run and nothing is installed.
 
-真實標書屬機密文件，未經公司批准不得放入公共 AI 工具或公開儲存庫。
+## Data
+
+Real tenders are confidential. Do not put them into public AI tools or public repositories without company approval.

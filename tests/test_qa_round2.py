@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Regression tests for the QA round-2 findings. Synthetic values only."""
+"""Regression tests for the QA round-2 findings. Synthetic values only; Chinese strings exercise the Chinese matchers."""
 import sys
 import unittest
 from pathlib import Path
@@ -33,7 +33,7 @@ class N1_ExcludedLines(unittest.TestCase):
     def test_nominal_whole_exclusion_is_filled_and_flagged(self):
         r = line("棄置:實報實銷,另行收取", "100")
         self.assertIn("removal", r["filled_items"])
-        self.assertIn("可能重複計算", r["partial_exclusions"][0]["excluded"])
+        self.assertIn("may be counted twice", r["partial_exclusions"][0]["excluded"])
 
     def test_real_price_with_part_left_out_stays_priced(self):
         r = line("棄置(不含收邊料)", "2,800")
@@ -63,14 +63,14 @@ class N3_ResponseTimes(unittest.TestCase):
         self.assertEqual(ex.read_warranty("完工後 12 個月,首 30 天免費巡查"), (12, False, True))
         r = one(terms=TERMS.replace("交付起計 18 個月", "缺陷通知期內 14 天內執修"))
         self.assertIn("warranty", r["risk_flags"])
-        self.assertIn("須人手核對", r["risk_details"][0]["text"])
+        self.assertIn("check by hand", r["risk_details"][0]["text"])
 
 
 class Minors(unittest.TestCase):
     def test_n4_silent_deposit_is_a_question_not_a_risk(self):
         comp = comparison(tender(six(ROWS, "22,000", TERMS.replace(PAY, "按月中期付款,發票後 30 天支付"))))
         self.assertNotIn("deposit", comp["tenders"][0]["risk_flags"])
-        self.assertIn("未列明,須人確認", ct.summary_rows(comp)[0])
+        self.assertIn("Not stated; a person must confirm", ct.summary_rows(comp)[0])
         self.assertEqual(ex.read_deposit("訂金:無"), (0, False))
         self.assertEqual(ex.read_deposit("No deposit required"), (0, False))
 
@@ -90,7 +90,7 @@ class Minors(unittest.TestCase):
     def test_n7_restarted_numbering_is_cited_once(self):
         r = after_notes("其他事項\n1. 如市價波動,價格另計。\n")
         sources = [e["source"] for d in r["risk_details"] for e in d["evidence"]]
-        self.assertEqual(sources, ["附註 1(重複編號)"])
+        self.assertEqual(sources, ["note 1 (duplicate number)"])
 
 
 if __name__ == "__main__":

@@ -57,7 +57,8 @@ def strip_machine(node):
 
 
 def undated(text: str) -> str:
-    return re.sub(r"產生日期\s*\d{4}-\d{2}-\d{2}", "產生日期", unicodedata.normalize("NFKC", text))
+    # the report date line, in English ("Generated") or in older Chinese output (產生日期)
+    return re.sub(r"(產生日期|Generated)\s*\d{4}-\d{2}-\d{2}", r"\1", unicodedata.normalize("NFKC", text))
 
 
 def pdf_text(path: Path):
@@ -83,13 +84,13 @@ def missing_material(update: bool) -> list[str]:
     out = []
     for case in CASES:
         if not list((HERE / case / "input").glob("*.pdf")):
-            out.append(f"缺少標書 tender PDFs: {case}/input/")
+            out.append(f"missing tender PDFs: {case}/input/")
         if not (HERE / case / "input" / "config.json").is_file():
-            out.append(f"缺少設定檔 config: {case}/input/config.json")
+            out.append(f"missing config: {case}/input/config.json")
         if not update and not all((HERE / case / "expected_output" / n).is_file() for n in OUTPUT_FILES):
-            out.append(f"缺少預期輸出 expected output: {case}/expected_output/")
+            out.append(f"missing expected output: {case}/expected_output/")
         if not (HERE / "instructor" / "golden" / f"golden_{case}.json").is_file():
-            out.append(f"缺少答案 golden answers: instructor/golden/golden_{case}.json")
+            out.append(f"missing golden answers: instructor/golden/golden_{case}.json")
     return out
 
 
@@ -166,7 +167,7 @@ def compare_golden(case: str, comp: dict) -> None:
     pair = comparability_mismatch(golden, comp)
     if pair:
         problems.append("comparability " + pair)
-    draft = "(草稿答案 DRAFT)" if "DRAFT" in golden.get("_status", "") else ""
+    draft = "(DRAFT answers)" if "DRAFT" in golden.get("_status", "") else ""
     report(f"{case}: matches golden answers {draft}", not problems, " | ".join(problems[:4]))
 
 
@@ -182,7 +183,7 @@ def main() -> int:
 
     missing = missing_material(a.update)
     if missing:
-        print("MISSING  資料或答案不齊,沒有執行任何比對 / data or answers missing — nothing was verified:")
+        print("MISSING  data or answers missing — nothing was verified:")
         for line in missing:
             print("  - " + line)
         print("These files are not in Git; obtain them separately. NOT A PASS.")

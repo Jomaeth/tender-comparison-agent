@@ -1,101 +1,101 @@
-# 合格準則（每項只判 通過／不通過）
+# Acceptance criteria (each is judged only pass / fail)
 
-版本 v1 · 2026-11-29 · 由 Coordinator 擬定，repo 負責人可修改。
-每個小流程（S1–S7）最多 3 輪「QA → 修正」；仍不通過或需要拍板，交 repo 負責人。
+Version v1 · 2026-11-29 · Drafted by the Coordinator; the repo owner may amend.
+Each small stage (S1–S7) gets at most 3 rounds of "QA → fix"; if it still fails or needs a decision, it goes to the repo owner.
 
-## 0. 通用
+## 0. General
 
-| ID | 準則 |
+| ID | Criterion |
 |---|---|
-| G1 | 不安裝、不下載任何套件；工具不連網、不調用模型。 |
-| G2 | 工具不寫入 `input/`；輸出只寫往指定輸出資料夾。 |
-| G3 | `SKILL.md` 現有三條指令（extract → compare → render）仍可照舊執行。 |
-| G4 | 原有示範標書（課堂投影片所引用）的結果與草稿標準答案一致（答案不載於本文件）。 |
-| G5 | 相同輸入執行兩次，數字結果完全相同。 |
+| G1 | No package is installed or downloaded; the tools use no network and call no model. |
+| G2 | The tools never write into `input/`; output goes only to the output folder given. |
+| G3 | The three existing commands in `SKILL.md` (extract → compare → render) still run as before. |
+| G4 | The results for the original demonstration tenders (cited in the course slides) match the draft golden answers (the answers are not recorded in this document). |
+| G5 | Running the same input twice gives exactly the same figures. |
 
-## S1 抽取
+## S1 Extraction
 
-| ID | 準則 |
+| ID | Criterion |
 |---|---|
-| E1 | 兩套資料的所有分項（編號、內容、金額；如有則包括單位、數量、單價）與標準答案一致。 |
-| E2 | 表面總價、工期、訂金、保修、有效期與標準答案一致；付款條款完整、沒有截斷或混入其他欄位。 |
-| E3 | 每個已安裝的 PDF reader：結果與標準答案一致，或以非零 exit code 停止。**不得靜默給出不同結果。** |
-| E4 | 無文字層、抽不到總價或分項：exit code 2，說明原因，不產出含數字的比較。 |
-| E5 | 每項抽取資料可追溯：標書代號＋項目／附註／條款名稱。 |
+| E1 | All line items of both data sets (number, description, amount; plus unit, quantity and unit rate where present) match the golden answers. |
+| E2 | Stated total, programme, deposit, warranty and validity match the golden answers; payment terms are complete, neither truncated nor mixed with other fields. |
+| E3 | Every installed PDF reader either matches the golden answers or stops with a non-zero exit code. **It must never silently give a different result.** |
+| E4 | No text layer, or no total or line items found: exit code 2, state the reason, produce no comparison containing figures. |
+| E5 | Every extracted value is traceable: tender id + item / note / clause name. |
 
-## S2 統一比較基準
+## S2 Common comparison basis
 
-| ID | 準則 |
+| ID | Criterion |
 |---|---|
-| B1 | 單位換算正確（換算系數放設定檔），換算後單價與標準答案相差 ≤0.5%。 |
-| B2 | 缺項而有基準價：補回，同一句內註明「估算」及基準出處。 |
-| B3 | 缺項而沒有基準價：**不得當作 0**；該標書的可比較總成本標為「不完整」，不參與「最低」比較。 |
-| B4 | 報價數量與招標參考數量不同：標記；不得靜默改價。 |
-| B5 | 兩份可比較總成本的差距不大於估算幅度（高低值）時，報告寫明「不能據此分高低」。 |
-| B6 | 未能對應的計價分項或未知單位：列出，不得丟棄。 |
+| B1 | Units are converted correctly (factors in the configuration file); the converted unit rate is within 0.5% of the golden answer. |
+| B2 | A missing item with a benchmark price is filled back, stating "estimate" and the benchmark source in the same sentence. |
+| B3 | A missing item with no benchmark price **must not be treated as 0**; that tender's like-for-like total is marked "incomplete" and takes no part in any "lowest" comparison. |
+| B4 | A quoted quantity that differs from the tender reference quantity is flagged; the price is never silently changed. |
+| B5 | When the gap between two like-for-like totals is no larger than the estimate range (high and low values), the report states that they cannot be placed in order. |
+| B6 | Priced lines that match nothing, and unknown units, are listed, never dropped. |
 
-## S3 風險條款標記
+## S3 Risk clause flags
 
-| ID | 準則 |
+| ID | Criterion |
 |---|---|
-| R1 | 標準答案中的風險條款全部找到。 |
-| R2 | 沒有多報；否定句（例如「毋須訂金」「不設物價調整」）不得標記。 |
-| R3 | 每個標記附標書代號、附註編號或條款名稱，以及原文摘錄。 |
-| R4 | 門檻及關鍵字來自設定檔。 |
+| R1 | Every risk clause in the golden answers is found. |
+| R2 | No over-reporting; negated sentences (for example "毋須訂金", no deposit required; "不設物價調整", no price adjustment) must not be flagged. |
+| R3 | Every flag carries the tender id, note number or clause name, and an excerpt of the original text. |
+| R4 | Thresholds and keywords come from the configuration file. |
 
-## S4 算術核對
+## S4 Arithmetic check
 
-| ID | 準則 |
+| ID | Criterion |
 |---|---|
-| A1 | 數量×單價 ≠ 金額：標記，列出兩個數字。 |
-| A2 | 分項合計 ≠ 投標總價：標記，列出兩個數字。 |
-| A3 | 沒有錯誤的標書不得有算術標記。 |
-| A4 | 不得靜默更正：報告同時顯示「投標書所列」及「重算」；更正與否由人決定。 |
-| A5 | 檢查程式以獨立方法重算，與報告一致。 |
+| A1 | Quantity × unit rate ≠ amount: flag it and list both figures. |
+| A2 | Line-item sum ≠ tender total: flag it and list both figures. |
+| A3 | A tender with no error must have no arithmetic flag. |
+| A4 | Nothing is silently corrected: the report shows both "stated in the tender" and "recalculated"; a person decides whether to correct. |
+| A5 | The check program recalculates independently and agrees with the report. |
 
-## S5 建議草稿
+## S5 Recommendation draft
 
-| ID | 準則 |
+| ID | Criterion |
 |---|---|
-| D1 | `tools/check_recommendation.py`：超過 150 字（每個中文字或英文詞作 1 字，數字不計）或非 `- ` 項目符號 → 不通過。 |
-| D2 | 含指定中標、推薦、委聘、授標、「最佳／最抵／首選」一類字句 → 不通過。 |
-| D3 | 草稿中的金額、百分比、月數、天數必須出現在比較結果內。 |
-| D4 | 引用標書代號；列出 2–3 項須澄清事項。 |
-| D5 | 不通過的草稿不得印入 PDF（改印原因）。 |
-| D6 | 備有由程式生成、可通過 D1–D4 的後備草稿（現場模型失靈時用，並標明「程式生成」）。 |
+| D1 | `tools/check_recommendation.py`: more than 150 words (each English word or Chinese character counts 1; numbers do not count), or anything other than `- ` bullets → fail. |
+| D2 | Wording that names a winner, recommends, appoints, awards, or says "best / best value / first choice" (English or Chinese) → fail. |
+| D3 | Amounts, percentages, months and days in the draft must appear in the comparison result. |
+| D4 | Tender ids are cited; 2–3 items needing clarification are listed. |
+| D5 | A failing draft must not be printed into the PDF (the reasons are printed instead). |
+| D6 | A program-generated fallback draft exists that passes D1–D4 (for use if the model fails on the day, labelled "Program-generated"). |
 
-## S6 批准欄
+## S6 Approval block
 
-| ID | 準則 |
+| ID | Criterion |
 |---|---|
-| H1 | 列明決定人為董事，並有空白欄：採用供應商、核准金額（HK$）、簽名、日期。 |
-| H2 | 工具永不填寫上述欄位；任何投標者不得以底色或「最佳」類標籤突出。 |
-| H3 | 簽署前核對清單：算術差異、估算補回、風險條款、不完整項目。 |
+| H1 | The director is named as decision-maker, with blank fields: supplier selected, approved sum (HK$), signature, date. |
+| H2 | The tools never fill in those fields; no bidder is highlighted with shading or a "best"-type label. |
+| H3 | Pre-signature checklist: arithmetic differences, estimated fill-backs, risk clauses, incomplete items. |
 
 ## S7 PDF
 
-| ID | 準則 |
+| ID | Criterion |
 |---|---|
-| P1 | Chrome 與 reportlab 兩條路徑均產出 PDF。 |
-| P2 | A4；首頁有 DRAFT 標記。 |
-| P3 | 兩條路徑的 PDF 文字層均包含：每份標書名稱及總價、全部風險標記、算術發現、批准欄。 |
-| P4 | 目視檢查（QA 把頁面轉成圖片）：沒有裁切、重疊、亂碼。 |
+| P1 | Both the Chrome and the reportlab paths produce a PDF. |
+| P2 | A4; DRAFT mark on the first page. |
+| P3 | The PDF text layer of both paths contains: each tender's name and total, all risk flags, arithmetic findings, the approval block. |
+| P4 | Visual check (QA turns the pages into images): no clipping, overlap or garbled characters. |
 
-## 介面約定（builder 與示範資料共同遵守）
+## Interface contract (builder and demonstration data both follow it)
 
-**一條指令**
-`python tools/run_pipeline.py --input <標書資料夾> --config <設定.json> --out <輸出資料夾> [--recommendation <md>]`
-exit 0 = 完整草稿（有發現亦屬正常）；exit 2 = 受阻（抽取不可靠），不產出比較數字。
+**One command**
+`python tools/run_pipeline.py --input <tender folder> --config <config.json> --out <output folder> [--recommendation <md>]`
+exit 0 = a complete draft (findings are normal); exit 2 = blocked (extraction unreliable), no comparison figures produced.
 
-**檢查指令**
-`python tools/check.py [--stage S1..S7]` 逐項印 PASS／FAIL；任何 FAIL 即非零 exit。
-標準答案：`checks-draft/golden_<set>.json`。**只有人（repo 負責人）可批核**（`python tools/check.py approve --by <姓名>` 搬入 `checks-locked/`）；任何 agent 不得執行 approve。使用草稿答案時須在畫面註明。
+**Check command**
+`python tools/check.py [--stage S1..S7]` prints PASS / FAIL item by item; any FAIL gives a non-zero exit.
+Golden answers: `checks-draft/golden_<set>.json`. **Only a person (the repo owner) may approve them** (`python tools/check.py approve --by <name>` moves them into `checks-locked/`); no agent may run approve. The screen must say when draft answers are used.
 
-**資料集**
-- `legacy`：`input/tenders/`＋`config/scope_benchmarks.json`
-- 教學個案：`teaching_package/case1..3/input/`（另行分發，不提交至 Git；見 `TEACHING_PACKAGE.md`）
+**Data sets**
+- `legacy`: `input/tenders/` + `config/scope_benchmarks.json`
+- Teaching cases: `teaching_package/case1..3/input/` (distributed separately, not committed to Git; see `TEACHING_PACKAGE.md`)
 
-**`comparison.json`（輸出資料夾內；標準答案只比對自己列出的欄位）**
+**`comparison.json` (in the output folder; golden answers compare only the fields they list)**
 ```json
 {"tenders": [{
   "id": "A", "stated_total_hkd": 0, "recomputed_total_hkd": 0,
@@ -109,17 +109,17 @@ exit 0 = 完整草稿（有發現亦屬正常）；exit 2 = 受阻（抽取不�
   "risk_flags": ["deposit", "warranty", "validity", "escalation", "provisional", "conditional_programme"]
 }]}
 ```
-`recomputed_total_hkd` = 各分項（有數量及單價者以數量×單價，四捨五入至元）之和。
-`like_for_like_hkd` = `stated_total_hkd` + `fill_hkd`（以投標書所列總價為基礎；重算差額另列，由人決定）。
+`recomputed_total_hkd` = the sum of the line items (quantity × unit rate where both exist, rounded to the dollar).
+`like_for_like_hkd` = `stated_total_hkd` + `fill_hkd` (based on the stated total; the recalculation difference is listed separately for a person to decide).
 
-**設定檔**（向後兼容現有格式）
-`scope_items[]` 可加：`unit`（基本單位）、`reference_qty`、`benchmark_low_hkd`、`benchmark_high_hkd`；`benchmark_hkd` 可為 `null`（無基準）。
-頂層 `units`：`{"平方米": {"base": "平方米", "factor": 1}, "平方呎": {"base": "平方米", "factor": 0.092903}, "米": {"base": "米", "factor": 1}, "呎": {"base": "米", "factor": 0.3048}, "項": {"base": "項", "factor": 1}}`
+**Configuration file** (backward compatible with the existing format)
+`scope_items[]` may add: `unit` (base unit), `reference_qty`, `benchmark_low_hkd`, `benchmark_high_hkd`; `benchmark_hkd` may be `null` (no benchmark).
+Top-level `units` (the Chinese unit names are those written in the tenders: square metre, square foot, metre, foot, item): `{"平方米": {"base": "平方米", "factor": 1}, "平方呎": {"base": "平方米", "factor": 0.092903}, "米": {"base": "米", "factor": 1}, "呎": {"base": "米", "factor": 0.3048}, "項": {"base": "項", "factor": 1}}`
 
-**示範標書版式**
-- 檔名 `Tender_<代號>_<虛構公司>.pdf`；首行為公司名稱。
-- 分項表欄位次序：`項目 | 工程內容 | 單位 | 數量 | 單價 (HK$) | 金額 (HK$)`；整筆項目單位寫「項」、數量 1。數量可有千分位或兩位小數。
-- 總價行：`投標總價 1,234,000`。
-- 條款表標籤沿用：`施工期`、`付款條款`、`保修期`、`標書有效期`。
-- 附註以 `1. ` 起編號。
-- 供應商、地址、聯絡資料必須一望而知為虛構（例如「示例供應商甲有限公司」；不放電話、電郵、真實街道）。
+**Demonstration tender layout** (the tenders are in Chinese)
+- File name `Tender_<code>_<fictional company>.pdf`; the first line is the company name.
+- Price table columns in this order: `項目 | 工程內容 | 單位 | 數量 | 單價 (HK$) | 金額 (HK$)` (item, description, unit, quantity, unit rate, amount); a lump-sum item has unit "項" and quantity 1. Quantities may have thousands separators or two decimals.
+- Total line: `投標總價 1,234,000` (tender total).
+- Term table labels: `施工期` (programme), `付款條款` (payment terms), `保修期` (warranty), `標書有效期` (validity).
+- Notes are numbered from `1. `.
+- Supplier, address and contact details must be obviously fictional (for example "示例供應商甲有限公司", Example Supplier A Ltd; no telephone, email or real street).

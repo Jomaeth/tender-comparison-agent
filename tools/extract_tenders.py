@@ -32,7 +32,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 EXIT_BLOCKED = 2
-CJK = r"㐀-鿿"
+CJK = r"㐀-鿿"  # CJK ideograph range: the input tenders are Chinese
 
 
 class Unreliable(Exception):
@@ -100,6 +100,7 @@ def available_backends() -> list[str]:
 
 # ----------------------------------------------------------------------------
 # grammar
+# The labels and patterns below match Chinese tender text and must stay in Chinese.
 # ----------------------------------------------------------------------------
 TOTAL_LABEL = re.compile(r"^(?:投標總價|總價)\s*(?:\([^)]*\)\s*)*(?:HK\$)?\s*[::]?\s*(.*)$")
 GROUPED = r"\d{1,3}(?:,\d{3})+"
@@ -150,7 +151,7 @@ def find_total(lines: list[str]) -> tuple[int, int, int]:
             rest, after = lines[i + 1], i + 2
         if re.fullmatch(GROUPED, rest):
             return i, _int(rest), after
-    raise Unreliable("找不到「投標總價／總價」及其金額(同一行或緊接下一行)")
+    raise Unreliable('could not find the total label "投標總價" / "總價" with its amount (same line or the next line)')
 
 
 def parse_items(lines: list[str], end: int) -> list[dict]:
@@ -163,7 +164,7 @@ def parse_items(lines: list[str], end: int) -> list[dict]:
             start, head = i, " ".join(lines[max(0, i - 8):i])
             break
     if start is None:
-        raise Unreliable("找不到價格分項表(表頭之後的第 1 項)")
+        raise Unreliable("could not find the price table (item 1 after the table header)")
     six = all(k in head for k in ("單位", "數量", "單價"))
     prefix = ITEM_START.match(lines[start]).group(1)
     row_re = ROW6 if six else ROW3
@@ -172,7 +173,7 @@ def parse_items(lines: list[str], end: int) -> list[dict]:
     while i < end:
         m = ITEM_START.match(lines[i])
         if not m or m.group(1) != prefix or int(m.group(2)) != n:
-            raise Unreliable(f"分項表內有不屬任何項目的內容:「{lines[i][:30]}」(預期第 {prefix}{n} 項)")
+            raise Unreliable(f'the price table has content that belongs to no item: "{lines[i][:30]}" (expected item {prefix}{n})')
         no, buf = f"{prefix}{n}", (m.group(3) or "")
         i += 1
         while True:
@@ -183,12 +184,12 @@ def parse_items(lines: list[str], end: int) -> list[dict]:
             # A bare number can be a quantity cell; a following item has the next number *and* is not one.
             next_item = nxt and nxt.group(1) == prefix and int(nxt.group(2)) == n + 1 and (nxt.group(3) or not six)
             if i >= end or next_item or len(buf) > 300:
-                raise Unreliable(f"第 {no} 項不完整,未能配對內容與金額")
+                raise Unreliable(f"item {no} is incomplete: its description and amount cannot be paired")
             buf = f"{buf} {lines[i]}".strip()
             i += 1
         desc = re.sub(rf"(?<=[{CJK}])\s+(?=[{CJK}])", "", join_cell([hit.group(1)]))  # wrapped cell
         if re.match(rf"^{GROUPED}(\s|$)", desc):
-            raise Unreliable(f"第 {no} 項的內容與金額次序錯亂")
+            raise Unreliable(f"item {no}: description and amount are out of order")
         if six:
             items.append({"no": no, "desc": desc, "unit": hit.group(2), "qty": _dec(hit.group(3)),
                           "rate_hkd": _dec(hit.group(4)), "amount_hkd": _int(hit.group(5))})
@@ -197,11 +198,11 @@ def parse_items(lines: list[str], end: int) -> list[dict]:
                           "amount_hkd": _int(hit.group(2))})
         n += 1
     if not items:
-        raise Unreliable("抽不到任何價格分項")
+        raise Unreliable("no price items could be extracted")
     if six:
         bad = sum(1 for it in items if abs(line_value(it) - it["amount_hkd"]) >= 1)
         if bad * 2 > len(items):
-            raise Unreliable("過半分項的數量×單價與金額不符,疑為欄位錯位")
+            raise Unreliable("in more than half of the items quantity × rate does not match the amount; columns are probably misaligned")
     return items
 
 
@@ -255,7 +256,7 @@ def parse_notes(lines: list[str], begin: int) -> list[dict]:
             parts.append(lines[j])
             j += 1
         no = int(m.group(1))
-        label = f"{no}" if no not in seen else f"{no}(重複編號)"
+        label = f"{no}" if no not in seen else f"{no} (duplicate number)"
         seen.add(no)
         notes.append({"no": label, "text": join_cell(parts)})
         i = j
@@ -263,7 +264,7 @@ def parse_notes(lines: list[str], begin: int) -> list[dict]:
 
 
 # ----------------------------------------------------------------------------
-# terms: read the figure, or say a person must
+# terms: read the figure, or say a person must (Chinese wording and numerals as written in tenders)
 # ----------------------------------------------------------------------------
 CN_DIGIT = {"一": 1, "二": 2, "兩": 2, "三": 3, "四": 4, "五": 5, "六": 6, "七": 7, "八": 8, "九": 9}
 DEPOSIT_WORD = r"訂金|定金|按金|首期|預付|訂洋|deposit|簽約(?:時|後)?(?:支付|繳付|付)|開工前(?:支付|繳付|付)"
@@ -292,7 +293,7 @@ def read_deposit(payment: str) -> tuple[int | None, bool]:
         return (max(values) if values else None), True
     if NO_DEPOSIT.search(payment):
         return 0, False
-    return None, False  # nothing said: shown as 未列明,須人確認, not counted as a risk
+    return None, False  # nothing said: shown as 'Not stated; a person must confirm', not counted as a risk
 
 
 RESPONSE = re.compile(r"接獲|接到|收到|通知|到場|到達|回應|響應|報修")
@@ -319,7 +320,7 @@ def read_warranty(text: str) -> tuple[float | None, bool, bool]:
         return min(days), len(set(days)) > 1, False
     if responses:
         return None, False, True
-    raise Unreliable("「保修」欄內讀不到數值")
+    raise Unreliable('no value readable in the "保修" (warranty) cell')
 
 
 def read_validity(text: str) -> tuple[int, bool]:
@@ -329,7 +330,7 @@ def read_validity(text: str) -> tuple[int, bool]:
 
     everything = days(text)
     if not everything:
-        raise Unreliable("「有效期」欄內讀不到數值")
+        raise Unreliable('no value readable in the "有效期" (validity) cell')
     if len(set(everything)) == 1:
         return everything[0], False
     near = [v for clause in re.split(r"[,,;;。]", text) if "有效" in clause for v in days(clause)]
@@ -339,15 +340,15 @@ def read_validity(text: str) -> tuple[int, bool]:
 
 
 def parse_terms(cells: dict) -> dict:
-    missing = [CELL_LABELS[k][0] for k in CELL_LABELS if k not in cells]
+    missing = [f"{k} ({CELL_LABELS[k][0]})" for k in CELL_LABELS if k not in cells]
     if missing:
-        raise Unreliable("找不到條款欄:" + "、".join(missing))
+        raise Unreliable("term cells not found: " + ", ".join(missing))
     pay = cells["payment"]["text"]
     if not pay:
-        raise Unreliable("付款條款欄是空白")
+        raise Unreliable('the "付款條款" (payment terms) cell is empty')
     weeks = re.search(r"(\d+)\s*個?\s*(?:星期|週|周)", cells["duration"]["text"])
     if not weeks:
-        raise Unreliable("「施工期」欄內讀不到數值")
+        raise Unreliable('no value readable in the "施工期" (programme) cell')
     deposit, deposit_unclear = read_deposit(pay)
     months, warranty_mixed, warranty_unclear = read_warranty(cells["warranty"]["text"])
     validity, validity_unclear = read_validity(cells["validity"]["text"])
@@ -359,7 +360,7 @@ def parse_terms(cells: dict) -> dict:
 def parse_lines(lines: list[str], stem: str) -> dict:
     """Parse one tender from normalised text lines. Raises Unreliable."""
     if not lines:
-        raise Unreliable("沒有可讀的文字層(可能是掃描影像)")
+        raise Unreliable("no readable text layer (possibly a scanned image)")
     total_at, total, after = find_total(lines)
     items = parse_items(lines, total_at)
     table_at = next(i for i in range(total_at) if (ITEM_START.match(lines[i]) and any(
@@ -397,16 +398,16 @@ def parse_tender(pdf: Path) -> dict:
     forced = os.environ.get("TENDER_PDF_BACKEND")
     chain = [b for b in BACKENDS if not forced or b[0] == forced]
     if not chain:
-        raise Unreliable(f"未知的 reader:{forced}")
+        raise Unreliable(f"unknown reader: {forced}")
     accepted, reasons = [], []
     for name, fn in chain:
         try:
             lines = to_lines(fn(pdf))
         except ImportError:
-            reasons.append(f"{name}: 未安裝")
+            reasons.append(f"{name}: not installed")
             continue
         except Exception as e:  # unreadable file for this reader
-            reasons.append(f"{name}: 讀取失敗 ({e.__class__.__name__})")
+            reasons.append(f"{name}: read failed ({e.__class__.__name__})")
             continue
         try:
             t = parse_lines(lines, pdf.stem)
@@ -416,11 +417,11 @@ def parse_tender(pdf: Path) -> dict:
         t["pdf_reader"] = name
         accepted.append(t)
     if not accepted:
-        raise Unreliable(";".join(reasons) or "沒有可用的 PDF reader")
+        raise Unreliable("; ".join(reasons) or "no PDF reader available")
     first = accepted[0]
     for other in accepted[1:]:
         if signature(other) != signature(first):
-            raise Unreliable(f"兩個 reader 的數字不一致({first['pdf_reader']} 與 {other['pdf_reader']}),須人手核對")
+            raise Unreliable(f"two readers give different figures ({first['pdf_reader']} and {other['pdf_reader']}); a person must check")
     first["file"] = pdf.name
     first["readers_agreed"] = [t["pdf_reader"] for t in accepted]
     return first
@@ -430,7 +431,7 @@ def extract_folder(folder: Path) -> dict:
     """{"status": "ok", "tenders": [...]} or {"status": "blocked", "reasons": [...]}."""
     pdfs = sorted(folder.glob("*.pdf"))
     if not pdfs:
-        return {"status": "blocked", "source_folder": rel(folder), "reasons": [f"{rel(folder)} 內沒有 PDF"], "tenders": []}
+        return {"status": "blocked", "source_folder": rel(folder), "reasons": [f"no PDF in {rel(folder)}"], "tenders": []}
     tenders, reasons = [], []
     for p in pdfs:
         try:
@@ -443,7 +444,7 @@ def extract_folder(folder: Path) -> dict:
         t["id"] = t["id"] or next(spare)
     ids = [t["id"] for t in tenders]
     if len(ids) != len(set(ids)):
-        reasons.append("兩份標書使用同一代號:" + ", ".join(ids))
+        reasons.append("two tenders use the same id: " + ", ".join(ids))
     if reasons:
         return {"status": "blocked", "source_folder": rel(folder), "reasons": reasons, "tenders": []}
     return {"status": "ok", "source_folder": rel(folder), "tenders": tenders}
@@ -508,13 +509,13 @@ def main() -> int:
     if data["status"] != "ok":
         for stale in ("comparison.json", "tender_comparison.md", "tender_comparison_report.html", "tender_comparison_report.pdf"):
             (out.parent / stale).unlink(missing_ok=True)  # an earlier run must not look current
-        print("EXTRACT  BLOCKED — 抽取不可靠,不產出任何比較數字:", file=sys.stderr)
+        print("EXTRACT  BLOCKED — extraction is not reliable; no comparison figures are produced:", file=sys.stderr)
         for r in data["reasons"]:
             print("  - " + r, file=sys.stderr)
         return EXIT_BLOCKED
     print(f"EXTRACT  {len(data['tenders'])} tender(s) from {rel(folder)}")
     for t in data["tenders"]:
-        chk = "OK" if t["total_hkd"] == t["line_items_sum_hkd"] else "分項合計與總價不符(列入算術發現)"
+        chk = "OK" if t["total_hkd"] == t["line_items_sum_hkd"] else "line items do not add up to the total (listed as an arithmetic finding)"
         print(f"  - {t['label']:<18} total HK${t['total_hkd']:,}  items={len(t['line_items'])} sum={t['line_items_sum_hkd']:,} [{chk}]"
               f"  notes={len(t['notes'])}  reader={'/'.join(t['readers_agreed'])}")
     print(f"  -> {rel(out)}")

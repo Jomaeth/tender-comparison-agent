@@ -41,24 +41,26 @@ import compare_tenders as ct  # noqa: E402
 import check_recommendation as cr  # noqa: E402
 from extract_tenders import CJK, EXIT_BLOCKED, _resolve, assert_not_input, rel, utf8_console  # noqa: E402
 
-DECIDER = "董事"
-APPROVAL_FIELDS = ("採用供應商", "核准金額(HK$)", "簽名", "日期")
-GATE_TEXT = ("本報告為草稿,不構成授標決定。工具只比較及標示,不選定投標者。"
-             "決定人須核對下列事項,如需澄清由人員向投標者發出,然後親自填寫、簽署。以下欄位由工具留空。")
+DECIDER = "Director"
+APPROVAL_FIELDS = ("Supplier selected", "Approved sum (HK$)", "Signature", "Date")
+GATE_TEXT = ("This report is a draft and is not an award decision. The tools only compare and flag; they do not select a bidder. "
+             "The decision-maker checks the items below, has a person send any clarification to the bidders, then fills in and "
+             "signs personally. The tools leave the fields below blank.")
 _WIDE = rf"[{CJK}「」、。]"
 
 
 def fw(s: str) -> str:
-    """Full-width punctuation next to Chinese text (thousands separators in numbers are untouched)."""
+    """Full-width punctuation inside Chinese text quoted from tenders. The report's own English
+    punctuation (followed or preceded by a space) and thousands separators are untouched."""
     def wide(ch: str) -> str:
         return chr(ord(ch) + 0xFEE0)
 
     def pair(m):
-        near = m.group(1) + m.string[max(0, m.start() - 1):m.start()]
-        return wide("(") + m.group(1) + wide(")") if re.search(_WIDE, near) else m.group(0)
+        before = m.string[max(0, m.start() - 1):m.start()]
+        return wide("(") + m.group(1) + wide(")") if re.search(_WIDE, before) else m.group(0)
 
     s = re.sub(r"\(([^()]*)\)", pair, str(s))
-    return re.sub(rf"(?<={_WIDE})[,:;]|[,:;](?={_WIDE})", lambda m: wide(m.group(0)), s)
+    return re.sub(rf"(?<={_WIDE})[,:;](?!\s)|[,:;](?={_WIDE})", lambda m: wide(m.group(0)), s)
 
 
 # ----------------------------------------------------------------------------
@@ -66,38 +68,39 @@ def fw(s: str) -> str:
 # ----------------------------------------------------------------------------
 def recommendation_block(comp: dict, recommendation_md: str | None) -> dict:
     if recommendation_md is None:
-        text, origin = cr.fallback(comp), f"{cr.FALLBACK_MARK}後備草稿(沒有模型草稿)"
+        text, origin = cr.fallback(comp), f"{cr.FALLBACK_MARK} fallback draft (no model draft)"
     else:
         text = recommendation_md
         if text.split() == cr.fallback(comp).split():
-            origin = f"{cr.FALLBACK_MARK}後備草稿"
+            origin = f"{cr.FALLBACK_MARK} fallback draft"
         else:
-            origin = "代理(模型)起草。程式檢查只屬後備,未必攔到所有偏向字句:必須由人逐句閱讀,不得當作建議"
+            origin = ("Drafted by the agent (model). The program check is only a backstop and may miss slanted wording: "
+                      "a person must read it sentence by sentence and must not treat it as a recommendation")
     problems = cr.check(text, comp)
     if problems:
-        return {"ok": False, "origin": "草稿未通過檢查,不予列印", "bullets": problems}
+        return {"ok": False, "origin": "The draft failed the checks and is not printed", "bullets": problems}
     bullets = [l.strip()[2:].replace("**", "") for l in text.splitlines() if l.strip()]
     return {"ok": True, "origin": origin, "bullets": bullets}
 
 
 def build_model(comp: dict, recommendation_md: str | None) -> dict:
     tenders = comp["tenders"]
-    metric_names = ct.SUMMARY_HEAD[1:] + ["算術差異"]
-    columns = [row[1:] + [f"{len(r['arithmetic_findings'])} 項"] for row, r in zip(ct.summary_rows(comp), tenders)]
+    metric_names = ct.SUMMARY_HEAD[1:] + ["Arithmetic differences"]
+    columns = [row[1:] + [f"{len(r['arithmetic_findings'])} difference(s)"] for row, r in zip(ct.summary_rows(comp), tenders)]
     tables = []
     for at in range(0, len(tenders), 4):
         group = range(at, min(at + 4, len(tenders)))
-        rows = [["項目"] + [tenders[i]["label"] for i in group]]
+        rows = [["Item"] + [tenders[i]["label"] for i in group]]
         rows += [[name] + [columns[i][k] for i in group] for k, name in enumerate(metric_names)]
         tables.append(rows)
     return {
-        "title": "標書比較報告",
+        "title": "Tender Comparison Report",
         "project": comp["project"],
-        "mark": "DRAFT · 待審批",
-        "meta": f"產生日期 {dt.date.today():%Y-%m-%d} · 由確定性工具產生 · 補回金額為估算,基準:{comp['benchmark_source']}",
+        "mark": "DRAFT · Awaiting approval",
+        "meta": f"Generated {dt.date.today():%Y-%m-%d} · by deterministic tools · fill-back amounts are estimates; basis: {comp['benchmark_source']}",
         "tables": tables,
         "comparability": ct.comparability_lines(comp),
-        "tenders": [{"title": f"{r['label']} — 所列 {ct.hk(r['stated_total_hkd'])} → 可比較 {ct.like_for_like_text(r)}",
+        "tenders": [{"title": f"{r['label']} — stated {ct.hk(r['stated_total_hkd'])} → like-for-like {ct.like_for_like_text(r)}",
                      "company": r["company"], "sections": ct.tender_sections(r, comp)} for r in tenders],
         "recommendation": recommendation_block(comp, recommendation_md),
         "clarifications": ct.clarifications(comp),
@@ -105,7 +108,8 @@ def build_model(comp: dict, recommendation_md: str | None) -> dict:
     }
 
 
-HEADINGS = ("一、同一比較基準", "二、每份標書:發現及依據", "三、建議(初稿)", "四、待澄清(由人發出)", "五、簽署前核對及批准")
+HEADINGS = ("1. Like-for-like basis", "2. Each tender: findings and evidence", "3. Recommendation (first draft)",
+            "4. To clarify (issued by a person)", "5. Pre-signature checks and approval")
 
 
 # ----------------------------------------------------------------------------
@@ -135,7 +139,7 @@ def build_html(model: dict, brand: dict, logo_b64: str | None) -> str:
     approval = "".join(f"<tr><th>{esc(f)}</th><td></td></tr>" for f in APPROVAL_FIELDS)
     check_items = "".join(f"<li>□ {esc(x)}</li>" for x in model["checklist"])
     h = [esc(x) for x in HEADINGS]
-    return f"""<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8">
+    return f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
 <title>{esc(model['title'])} — {esc(model['project'])}</title>
 <style>
   @page {{ size: A4; margin: 14mm 14mm 16mm; }}
@@ -176,7 +180,7 @@ def build_html(model: dict, brand: dict, logo_b64: str | None) -> str:
 {ul(model['clarifications'])}
 <div class="gate">
   <h2>{h[4]}</h2>
-  <p><b>{esc("決定人:" + DECIDER)}</b> · Human-IN</p>
+  <p><b>{esc("Decision-maker: " + DECIDER)}</b> · Human-IN</p>
   <p>{esc(GATE_TEXT)}</p>
   <ul>{check_items}</ul>
   <table class="approval">{approval}</table>
@@ -310,7 +314,7 @@ def reportlab_pdf(model: dict, brand: dict, logo_path: Path | None, out: Path) -
     story.append(p(HEADINGS[3], h2))
     story += [p("• " + x, bullet) for x in model["clarifications"]]
     approval = grid([[f, " "] for f in APPROVAL_FIELDS], [55 * mm, width - 55 * mm], header_col=True, row_height=10 * mm)
-    gate = [p(HEADINGS[4], h2), p(f"決定人:{DECIDER} · Human-IN", h4), p(GATE_TEXT)]
+    gate = [p(HEADINGS[4], h2), p(f"Decision-maker: {DECIDER} · Human-IN", h4), p(GATE_TEXT)]
     gate += [p("□ " + x, bullet) for x in model["checklist"]] + [Spacer(1, 6), approval]
     gate += [Spacer(1, 6), p(f"{brand['name']} · Tender Comparison Agent · {brand.get('footer', '')}", small)]
     story += [CondPageBreak(60 * mm), KeepTogether(gate)]

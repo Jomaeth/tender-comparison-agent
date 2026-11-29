@@ -1,44 +1,44 @@
-# 現有 repo 審查報告（Tender Comparison Agent）
+# Audit of the existing repo (Tender Comparison Agent)
 
-日期：2026-11-29　審查基準：`main` @ `18c3de5`
+Date: 2026-11-29. Baseline: `main` @ `18c3de5`
 
-本文件屬公開 repo 內容，**不載示範資料及答案數字**。
+This document is part of a public repo and **contains no demonstration data or answer figures**.
 
-## 1. 示範資料
+## 1. Demonstration data
 
-審查時的三份示範標書只存於本機，不在 Git 追蹤範圍，判定為虛構教學資料。投影及教材一律以代號稱呼投標者。新教材使用一望而知為虛構的名稱，示範資料及答案另行分發，不提交至 Git。
+The three demonstration tenders at the time of the audit existed only on the local machine, were not tracked by Git, and were judged to be fictional teaching data. Slides and teaching material always refer to bidders by code. New teaching material uses names that are obviously fictional; demonstration data and answers are distributed separately and not committed to Git.
 
-## 2. 現有內容（審查時）
+## 2. What existed (at the time of the audit)
 
-| 項目 | 內容 |
+| Item | Content |
 |---|---|
-| 工具 | `extract_tenders.py`（抽取）、`compare_tenders.py`（補回及風險標記）、`render_comparison_pdf.py`（HTML／PDF） |
-| 設定 | `scope_benchmarks.json`、`brand.json` |
-| 文件 | `PROJECT.md`／`AGENT.md`／`SKILL.md`／`workflows/` |
-| 測試 | **沒有**測試、檢查 loop 或標準答案 |
+| Tools | `extract_tenders.py` (extraction), `compare_tenders.py` (fill-back and risk flags), `render_comparison_pdf.py` (HTML / PDF) |
+| Configuration | `scope_benchmarks.json`, `brand.json` |
+| Documents | `PROJECT.md` / `AGENT.md` / `SKILL.md` / `workflows/` |
+| Tests | **No** tests, check loop or golden answers |
 
-## 3. 試跑結果
+## 3. Trial run
 
-以預設 reader（PyMuPDF）執行，全流程通過並產出 PDF。以 `TENDER_PDF_BACKEND` 強制其他 reader：
+With the default reader (PyMuPDF), the whole process passed and produced a PDF. Forcing other readers with `TENDER_PDF_BACKEND`:
 
-| Reader | 結果 |
+| Reader | Result |
 |---|---|
-| pypdf | 金額正確；付款條款混入其他欄位 |
-| pdfminer | **項目名稱與金額錯位一行**；可比較總成本及「最低者」隨之改變；**程式沒有報錯** |
-| pdftotext | **數字嚴重錯誤**；畫面只印 `CHECK`，流程照常產出比較表，exit code 0 |
+| pypdf | Amounts correct; payment terms mixed with other fields |
+| pdfminer | **Item descriptions and amounts shifted by one row**; the like-for-like totals and the "lowest" bidder changed with them; **the program reported no error** |
+| pdftotext | **Figures seriously wrong**; the screen only printed `CHECK`, the process still produced the comparison table, exit code 0 |
 
-## 4. 弱點
+## 4. Weaknesses
 
-| # | 嚴重度 | 問題 |
+| # | Severity | Problem |
 |---|---|---|
-| W1 | 高 | 抽取錯誤不會阻止流程（見上表）。README 稱任何一個 reader 均可，與事實不符。 |
-| W2 | 高 | 沒有算術核對：不核單價×數量；分項與總價不符只在畫面印字，不入報告。 |
-| W3 | 高 | 不處理單位（平方呎／平方米等）及數量差異。 |
-| W4 | 高 | 沒有測試及標準答案。 |
-| W5 | 中 | 風險標記沒有引用附註編號，違反 `SKILL.md` 規則；否定句會誤判。 |
-| W6 | 中 | 建議初稿的限制沒有任何程式檢查；步驟 3 要求寫「何者性價比最高」，接近替人作選擇。 |
-| W7 | 中 | 報告以底色及標籤突出單一投標者；差距遠小於估算誤差時尤其誤導。 |
-| W8 | 中 | 設定檔稱某基準價取範圍的中位數，所填數值並非算術中點。**repo 負責人已於 2026-11-29 決定改為中位數。** |
-| W9 | 中 | 缺項而沒有基準價時沒有處理方式。 |
-| W10 | 低 | 付款條款文字被截斷。簽署欄未列明決定人角色、核准金額及簽署前須核對事項。 |
-| W11 | 低 | README 的 `pip install` 指示與「不得安裝」規則矛盾。 |
+| W1 | High | Extraction errors did not stop the process (see the table above). The README said any reader would do, which was untrue. |
+| W2 | High | No arithmetic check: unit rate × quantity was not verified; a line-item / total mismatch was only printed on screen and did not reach the report. |
+| W3 | High | Units (square feet / square metres, etc.) and quantity differences were not handled. |
+| W4 | High | No tests or golden answers. |
+| W5 | Medium | Risk flags did not cite note numbers, contrary to the `SKILL.md` rule; negated sentences were misjudged. |
+| W6 | Medium | No program checked the limits on the recommendation draft; step 3 asked for "which is the best value", close to making the choice for the person. |
+| W7 | Medium | The report highlighted a single bidder with shading and a label; especially misleading when the gap was far smaller than the estimating error. |
+| W8 | Medium | The configuration file said one benchmark price was the midpoint of a range, but the value entered was not the arithmetic midpoint. **The repo owner decided on 2026-11-29 to use the midpoint.** |
+| W9 | Medium | No handling for a missing item with no benchmark price. |
+| W10 | Low | Payment-term text was truncated. The signature block did not state the decision-maker's role, the approved sum or what must be checked before signing. |
+| W11 | Low | The README's `pip install` instruction contradicted the "no install" rule. |

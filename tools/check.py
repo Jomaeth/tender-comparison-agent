@@ -65,7 +65,7 @@ def golden_for(data_set: str):
     if locked.is_file():
         return json.loads(locked.read_text(encoding="utf-8"))
     if draft.is_file():
-        print(f"NOTE  [{data_set}] 使用草稿標準答案(未經 repo 負責人批核): {SETS[data_set][2]}")
+        print(f"NOTE  [{data_set}] using draft golden answers (not approved by the repo owner): {SETS[data_set][2]}")
         return json.loads(draft.read_text(encoding="utf-8"))
     return None
 
@@ -75,11 +75,11 @@ def missing_material(names) -> list[str]:
     for name in names:
         folder, config, golden = SETS[name]
         if not list((ROOT / folder).glob("*.pdf")):
-            out.append(f"[{name}] 缺少標書 tender PDFs: {folder}/")
+            out.append(f"[{name}] missing tender PDFs: {folder}/")
         if not (ROOT / config).is_file():
-            out.append(f"[{name}] 缺少設定檔 config: {config}")
+            out.append(f"[{name}] missing config: {config}")
         if not (ROOT / golden).is_file() and not (ROOT / "checks-locked" / f"golden_{name}.json").is_file():
-            out.append(f"[{name}] 缺少標準答案 golden answers: {golden}")
+            out.append(f"[{name}] missing golden answers: {golden}")
     return out
 
 
@@ -188,7 +188,7 @@ def stage_S2(run: Run) -> None:
         report("S2", n, "pairs that cannot be ranked match the golden answers", bad is None, bad or "")
     md = squash(ct.to_markdown(run.comp))
     unlabelled = [f["label"] for r in run.comp["tenders"] for f in r["fills"]
-                  if squash(f"+{ct.hk(f['benchmark_hkd'])}(估算,基準:{f['benchmark_ref']}") not in md]
+                  if squash(f"+{ct.hk(f['benchmark_hkd'])} (estimate; basis: {f['benchmark_ref']}") not in md]
     report("S2", n, "every fill-back says it is an estimate and cites its basis", not unlabelled, str(unlabelled))
     close = []
     complete = [r for r in run.comp["tenders"] if r["like_for_like_complete"]]
@@ -199,7 +199,7 @@ def stage_S2(run: Run) -> None:
                 close.append((a["id"], b["id"]))
     stated = [(p["a"], p["b"]) for p in run.comp["comparability"]]
     report("S2", n, "gaps within the estimate range say they cannot be ranked",
-           close == stated and (not close or "不能據此分高低" in md), f"expected {close}, stated {stated}")
+           close == stated and (not close or squash("cannot be placed in order") in md), f"expected {close}, stated {stated}")
     lost = [r["id"] for r in run.comp["tenders"]
             if any(squash(u["desc"]) not in md for u in r["unmatched_items"])]
     report("S2", n, "unmatched priced lines are listed", not lost, str(lost))
@@ -211,6 +211,7 @@ def stage_S3(run: Run) -> None:
     bare = [f"{r['id']}:{d['code']}" for r in run.comp["tenders"] for d in r["risk_details"]
             if not d["evidence"] or any(not e["source"] or not e["excerpt"] for e in d["evidence"])]
     report("S3", n, "every flag cites a note / item / clause with an excerpt", not bare, str(bare))
+    # synthetic Chinese tender sentences (the input tenders are Chinese)
     negated = [("合同沒有暫定數安排。", "暫定數"), ("單價並無隨波動作出的增減。", "波動"),
                ("開展不以任何審批作前提。", "前提"), ("本公司概無市價條款。", "市價"),
                ("若材料有波動,本公司概不調整。", "波動")]
@@ -250,7 +251,8 @@ def stage_S4(run: Run) -> None:
 
 def winner_draft(run: Run) -> str:
     i = run.comp["tenders"][0]["id"]
-    return f"- {i} 性價比最高,建議由 {i} 中標。\n- 澄清:{i} 付款條款。\n- 澄清:{i} 工期。\n"
+    return (f"- {i}: best value for money; recommend {i} as the winner.\n"
+            f"- Clarify: confirm the payment terms for {i}.\n- Clarify: confirm the programme period for {i}.\n")
 
 
 def stage_S5(run: Run) -> None:
@@ -260,23 +262,23 @@ def stage_S5(run: Run) -> None:
     report("S5", n, "program-generated draft passes the recommendation checks", not problems, "; ".join(problems))
     report("S5", n, "program-generated draft is labelled", cr.FALLBACK_MARK in draft)
     i = run.comp["tenders"][0]["id"]
-    ok_tail = f"\n- 澄清:{i} 付款條款。\n- 澄清:{i} 工期。\n"
+    ok_tail = f"\n- Clarify: confirm the payment terms for {i}.\n- Clarify: confirm the programme period for {i}.\n"
     for name, bad in (("names a winner", winner_draft(run)),
-                      ("invents a figure", f"- {i} 可節省 HK$12,345。" + ok_tail),
-                      ("over 150 words", f"- {i} " + "字" * 160 + ok_tail),
-                      ("not bullets", f"{i} 的總價見比較表。" + ok_tail),
-                      ("no clarifications", f"- {i} 的總價見比較表。\n")):
+                      ("invents a figure", f"- {i}: price gap of HK$12,345." + ok_tail),
+                      ("over 150 words", f"- {i}: total" + " scope" * 160 + ok_tail),
+                      ("not bullets", f"{i}: the total is in the comparison table." + ok_tail),
+                      ("no clarifications", f"- {i}: the total is in the comparison table.\n")):
         report("S5", n, f"rejects a bad draft: {name}", bool(cr.check(bad, run.comp)))
     block = rp.recommendation_block(run.comp, winner_draft(run))
     report("S5", n, "a rejected draft is not printed",
-           not block["ok"] and not any("由 " + i + " 中標" in b for b in block["bullets"]))
+           not block["ok"] and not any(f"recommend {i} as the winner" in b for b in block["bullets"]))
 
 
 def stage_S6(run: Run) -> None:
     n = run.name
     model = rp.build_model(run.comp, None)
     page = rp.build_html(model, run.brand, None)
-    report("S6", n, "approval block names the director as decision-maker", f"決定人:{rp.DECIDER}" in unicodedata.normalize("NFKC", page))
+    report("S6", n, "approval block names the director as decision-maker", f"Decision-maker: {rp.DECIDER}" in unicodedata.normalize("NFKC", page))
     blank = all(re.search(rf"<th>{re.escape(rp.esc(f))}</th><td></td>", page) for f in rp.APPROVAL_FIELDS)
     report("S6", n, "supplier / approved sum / signature / date are left blank", blank)
     own = page  # words quoted from a tender are evidence, not the report's own labels
@@ -285,9 +287,10 @@ def stage_S6(run: Run) -> None:
             for e in d["evidence"]:
                 own = own.replace(rp.esc(e["excerpt"]), "").replace(rp.fw(e["excerpt"]), "")
     own = own.replace(rp.esc("列為首選"), "")
-    marks = [w for w in ("最平", "最佳", "最抵", "首選", "class='hl'", 'class="hl') if w in own]
+    marks = [w for w in ("最平", "最佳", "最抵", "首選", "cheapest", "best", "preferred", "winner", "class='hl'", 'class="hl')
+             if w in own.lower()]
     report("S6", n, "no bidder is highlighted or labelled", not marks, str(marks))
-    need = ("算術差異", "估算補回", "風險條款", "不完整項目")
+    need = ("Arithmetic differences", "Estimated fill-backs", "Risk clauses", "Incomplete items")
     report("S6", n, "pre-signature checklist present", all(any(c.startswith(x) for c in model["checklist"]) for x in need))
 
 
@@ -314,7 +317,7 @@ def stage_S7(run: Run) -> None:
                 need += [r["label"], ct.hk(r["stated_total_hkd"])]
                 need += [d["text"] for d in r["risk_details"]]
                 need += [ct.arithmetic_text(f) for f in r["arithmetic_findings"]]
-            need += [f"決定人:{rp.DECIDER}", *rp.APPROVAL_FIELDS]
+            need += [f"Decision-maker: {rp.DECIDER}", *rp.APPROVAL_FIELDS]
             missing = [x for x in need if squash(rp.fw(x)) not in text]
             report("S7", n, f"{writer}: text layer has names, totals, flags, arithmetic, approval block", not missing, str(missing[:4]))
     finally:
@@ -371,7 +374,7 @@ def main() -> int:
     names = a.sets or list(SETS)
     missing = missing_material(names)
     if missing:
-        print("MISSING  資料或答案不齊,沒有執行任何檢查 / data or answers missing — nothing was checked:")
+        print("MISSING  data or answers missing — nothing was checked:")
         for line in missing:
             print("  - " + line)
         print("These files are not in Git; obtain them separately. NOT A PASS.")

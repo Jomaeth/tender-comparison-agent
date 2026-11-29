@@ -75,7 +75,7 @@ def run(input_dir: Path, config: Path, out: Path, recommendation: Path | None = 
         print("4 RENDER          no PDF writer available; HTML written", file=sys.stderr)
         return 1
     print(f"4 RENDER          {ex.rel(out / 'tender_comparison_report.pdf')} (via {writer})")
-    print(f"DRAFT only. Stop here: the {rp.DECIDER} checks, decides and signs.")
+    print(f"DRAFT only. Stop here: the {rp.DECIDER.lower()} checks, decides and signs.")
     return 0
 
 

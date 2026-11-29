@@ -1,11 +1,11 @@
 {
-  "project": "示例工程（虛構）",
-  "benchmark_source": "虛構示例基準表（課堂假設，並非市價）",
+  "project": "Example works (fictional)",
+  "benchmark_source": "fictional example benchmark table (classroom assumptions, not market prices)",
   "scope_items": [
-    {"key": "partition", "label": "石膏板間隔牆", "keywords": ["間隔"], "unit": "平方米", "reference_qty": 50,
-     "benchmark_hkd": 30000, "benchmark_low_hkd": 26000, "benchmark_high_hkd": 34000, "benchmark_ref": "虛構示例基準表"},
-    {"key": "access", "label": "門禁系統", "keywords": ["門禁"], "unit": "項", "reference_qty": 1,
-     "benchmark_hkd": null, "benchmark_low_hkd": null, "benchmark_high_hkd": null, "benchmark_ref": "沒有基準價"}
+    {"key": "partition", "label": "Plasterboard partition wall", "keywords": ["間隔"], "unit": "平方米", "reference_qty": 50,
+     "benchmark_hkd": 30000, "benchmark_low_hkd": 26000, "benchmark_high_hkd": 34000, "benchmark_ref": "Fictional example benchmark table"},
+    {"key": "access", "label": "Access control system", "keywords": ["門禁"], "unit": "項", "reference_qty": 1,
+     "benchmark_hkd": null, "benchmark_low_hkd": null, "benchmark_high_hkd": null, "benchmark_ref": "No benchmark price"}
   ],
   "units": {
     "平方米": {"base": "平方米", "factor": 1},
