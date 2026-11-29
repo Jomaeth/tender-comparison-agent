@@ -60,8 +60,8 @@ Run from the repository root. 於 repo 根目錄執行。
 3. **`[LLM]` Recommend / 建議** — read `outputs/tender_comparison.md` and write `outputs/tender_recommendation.md`.
    閱讀 `outputs/tender_comparison.md` 並撰寫 `outputs/tender_recommendation.md`。
    - At most 150 words, `- ` bullets. 不超過 150 字，使用 `- ` 項目符號。
-   - Which tender is best value on the common basis; which carries the most risk and why, with tender and note numbers; two or three points to clarify before deciding.
-     共同基準下何者性價比最高；何者風險最大及原因（附標書及附註編號）；決定前須澄清的兩至三點。
+   - How the tenders compare on the common basis (name no winner); which carries the most risk and why, with tender and note numbers; two or three points to clarify before deciding.
+     共同基準下各標書的比較（不指定中標者）；何者風險最大及原因（附標書及附註編號）；決定前須澄清的兩至三點。
 4. **`[DET]` Render / 輸出**
    `python tools/render_comparison_pdf.py --extracted outputs/tenders_extracted.json --recommendation outputs/tender_recommendation.md --out-pdf outputs/tender_comparison_report.pdf`
 5. **Stop. / 停止。** Report: the tools run; each bidder's stated total against its like-for-like total; risk flags; the PDF path. Do not recommend a winner.
