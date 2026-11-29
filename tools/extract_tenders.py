@@ -30,18 +30,18 @@ ITEM_NO = re.compile(r"^(\d{1,2}|P\d)$")
 ITEM_INLINE = re.compile(r"^(\d{1,2}|P\d)\s+(.+)$")
 NOTE_LINE = re.compile(r"^\d{1,2}[.、]\s*")
 NOTE_KEYS = ("不包括", "不含", "另行", "實報實銷", "暫定數", "前提", "波動", "自行委聘", "恕不負責")
-CJK = r"一-鿿"
+CJK = r"\u4e00-\u9fff"  # CJK Unified Ideographs (the tenders are in Chinese)
 
 
 # ----------------------------------------------------------------------------
 # text layer — backend chain
 # ----------------------------------------------------------------------------
 def _norm(line: str) -> str:
-    """NFKC folds Kangxi-radical glyph variants (⼯ ⽇ ⾒ ⾦) that some readers emit
+    """NFKC folds Kangxi-radical glyph variants that some readers emit
     for Chrome-generated PDFs back to the ordinary ideographs, and folds
     full-width digits / punctuation, so keywords match whatever the reader."""
     s = unicodedata.normalize("NFKC", line)
-    s = re.sub(rf"(?<=[{CJK}])\s+(?=[{CJK}])", "", s)  # "精 藝 室 內" -> "精藝室內"
+    s = re.sub(rf"(?<=[{CJK}])\s+(?=[{CJK}])", "", s)  # drop spaces some readers put between Chinese characters
     return re.sub(r"\s+", " ", s).strip()
 
 
@@ -200,7 +200,7 @@ def _parse_lines(pdf: Path, lines: list[str], backend: str) -> dict:
     items = parse_items(lines)
     total = _num(_first(r"(?:投標總價|總價)[^\d]{0,40}?(\d{1,3}(?:,\d{3})+)", flat))
     total_source = "stated"
-    if total is None and items:   # some readers separate the 總價 label from its figure
+    if total is None and items:   # some readers separate the total-price label from its figure
         total, total_source = sum(it["amount_hkd"] or 0 for it in items), "sum_of_items"
 
     weeks = _first(r"(\d+)\s*個?星期", flat)

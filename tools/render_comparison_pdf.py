@@ -138,9 +138,9 @@ def reportlab_pdf(data: dict, cfg: dict, brand: dict, recommendation_md: str | N
     draft = ParagraphStyle("d", fontName=F, fontSize=9, leading=11, textColor=A)
 
     doc = SimpleDocTemplate(str(out), pagesize=A4, leftMargin=14 * mm, rightMargin=14 * mm, topMargin=14 * mm, bottomMargin=16 * mm,
-                            title=f"標書比較報告 — {cfg['project']}", author=brand["name"])
+                            title=f"Tender Comparison Report — {cfg['project']}", author=brand["name"])
     story = []
-    band_cells = [[Paragraph("標書比較報告", h1), ""]]
+    band_cells = [[Paragraph("Tender Comparison Report", h1), ""]]
     band_cells.append([Paragraph(esc(cfg["project"]), sub), ""])
     if logo_path and logo_path.exists():
         try:
@@ -151,17 +151,17 @@ def reportlab_pdf(data: dict, cfg: dict, brand: dict, recommendation_md: str | N
     band.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, -1), S), ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
                               ("LEFTPADDING", (0, 0), (-1, -1), 10), ("TOPPADDING", (0, 0), (-1, -1), 6), ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
                               ("ALIGN", (1, 0), (1, 0), "RIGHT"), ("SPAN", (1, 0), (1, 1))]))
-    story += [band, Spacer(1, 4), Paragraph("DRAFT · 待審批", draft),
-              Paragraph(f"產生日期 {dt.date.today():%Y-%m-%d} · 補回項目為估算 · 基準：{esc(cfg['benchmark_source'])}", small)]
+    story += [band, Spacer(1, 4), Paragraph("DRAFT · Awaiting approval", draft),
+              Paragraph(f"Generated {dt.date.today():%Y-%m-%d} · Add-backs are estimates · Basis: {esc(cfg['benchmark_source'])}", small)]
 
-    story.append(Paragraph("一、同一比較基準", h2))
-    head = ["公司", "表面總價", "補回", "可比較總成本", "工期", "訂金", "保修", "有效期", "風險"]
+    story.append(Paragraph("1. Like-for-like basis", h2))
+    head = ["Company", "Stated total", "Add-back", "Like-for-like", "Weeks", "Dep.", "Warranty", "Validity", "Flags"]
     rows = [head]
     for t, r in results:
         fill_sum = sum(f["benchmark_hkd"] for f in r["fills"]); wm = t["warranty_months"]
         rows.append([t["label"], hk(t["total_hkd"]), ("+ " + hk(fill_sum)) if fill_sum else "—", hk(r["like_for_like_hkd"]),
-                     f"{t['duration_weeks'] or '—'} 週", f"{t['deposit_pct'] if t['deposit_pct'] is not None else '—'}%",
-                     f"{wm:g} 個月" if wm is not None else "—", f"{t['validity_days'] or '—'} 天", f"{len(r['flags'])} 項"])
+                     f"{t['duration_weeks'] or '—'}", f"{t['deposit_pct'] if t['deposit_pct'] is not None else '—'}%",
+                     f"{wm:g} mths" if wm is not None else "—", f"{t['validity_days'] or '—'} days", f"{len(r['flags'])}"])
     tbl = Table(rows, colWidths=[34 * mm, 25 * mm, 22 * mm, 28 * mm, 14 * mm, 12 * mm, 16 * mm, 16 * mm, 14 * mm], repeatRows=1)
     ts = [("FONTNAME", (0, 0), (-1, -1), F), ("FONTSIZE", (0, 0), (-1, -1), 8.5), ("BACKGROUND", (0, 0), (-1, 0), S),
           ("TEXTCOLOR", (0, 0), (-1, 0), colors.white), ("LINEBELOW", (0, 1), (-1, -1), 0.4, colors.HexColor("#E5E7EB")),
@@ -172,21 +172,21 @@ def reportlab_pdf(data: dict, cfg: dict, brand: dict, recommendation_md: str | N
         c = st["stop"] if len(r["flags"]) >= 3 else (st["control"] if r["flags"] else st["go"])
         ts.append(("TEXTCOLOR", (8, idx), (8, idx), colors.HexColor(c)))
     tbl.setStyle(TableStyle(ts))
-    story += [tbl, Paragraph(f"表面最平：{esc(cheapest_headline)} · 補回不包括項目後最平：{esc(cheapest_l4l)}", small)]
+    story += [tbl, Paragraph(f"Lowest stated total: {esc(cheapest_headline)} · Lowest after add-backs: {esc(cheapest_l4l)}", small)]
 
-    story.append(Paragraph("二、每份標書：補回明細與風險條款", h2))
+    story.append(Paragraph("2. Each tender: add-back detail and risk clauses", h2))
     for t, r in results:
-        story.append(Paragraph(f"{esc(t['label'])} — 表面 {hk(t['total_hkd'])} → 可比較 {hk(r['like_for_like_hkd'])}", h3))
+        story.append(Paragraph(f"{esc(t['label'])} — stated {hk(t['total_hkd'])} → like-for-like {hk(r['like_for_like_hkd'])}", h3))
         if r["fills"]:
             for f in r["fills"]:
-                story.append(Paragraph(f"• {esc(f['label'])}：+{hk(f['benchmark_hkd'])}（估算 · 基準 {esc(f['benchmark_ref'])}）— 證據：「{esc(f['evidence'][:60])}」", body))
+                story.append(Paragraph(f"• {esc(f['label'])}: +{hk(f['benchmark_hkd'])} (estimate · basis: {esc(f['benchmark_ref'])}) — evidence: &quot;{esc(f['evidence'][:60])}&quot;", body))
         else:
-            story.append(Paragraph("• 補回項目：無 — 分項已覆蓋全部基準範圍", body))
-        story.append(Paragraph("風險條款：" + ("；".join(esc(x) for x in r["flags"]) if r["flags"] else "未見"), body))
+            story.append(Paragraph("• Add-back items: none — the line items cover the whole benchmark scope", body))
+        story.append(Paragraph("Risk clauses: " + ("; ".join(esc(x) for x in r["flags"]) if r["flags"] else "none found"), body))
         if t["payment_terms"]:
-            story.append(Paragraph("付款：" + esc(t["payment_terms"]), small))
+            story.append(Paragraph("Payment: " + esc(t["payment_terms"]), small))
 
-    story.append(Paragraph("三、建議（初稿）", h2))
+    story.append(Paragraph("3. Recommendation (draft)", h2))
     if recommendation_md:
         for raw in recommendation_md.splitlines():
             line = raw.strip().replace("**", "")
@@ -194,10 +194,10 @@ def reportlab_pdf(data: dict, cfg: dict, brand: dict, recommendation_md: str | N
                 continue
             story.append(Paragraph(("• " + line[2:]) if line.startswith(("- ", "* ")) else line, body))
     else:
-        story.append(Paragraph("（建議初稿待 agent 依 SKILL.md 第 3 步填寫）", small))
+        story.append(Paragraph("(Recommendation draft to be written by the agent under SKILL.md step 3)", small))
 
-    story += [Spacer(1, 8), Paragraph("審批關卡 · Human-IN — 本報告不構成中標決定。決定人請確認補回估算、向投標者澄清（由人發出）、然後決定並簽名。", body)]
-    sig = Table([["審核人 / 決定人", "簽名", "日期"]], colWidths=[60 * mm, 60 * mm, 60 * mm])
+    story += [Spacer(1, 8), Paragraph("Approval gate · Human-IN — This report is not an award decision. The decision-maker confirms the add-back estimates, has any clarification sent to bidders by a person, then decides and signs.", body)]
+    sig = Table([["Reviewer / decision-maker", "Signature", "Date"]], colWidths=[60 * mm, 60 * mm, 60 * mm])
     sig.setStyle(TableStyle([("FONTNAME", (0, 0), (-1, -1), F), ("FONTSIZE", (0, 0), (-1, -1), 8.5), ("LINEABOVE", (0, 0), (-1, 0), 0.6, D), ("TOPPADDING", (0, 0), (-1, -1), 14)]))
     story += [Spacer(1, 10), sig, Spacer(1, 6), Paragraph(f"{esc(brand['name'])} · Tender Comparison Agent · {esc(brand.get('footer', ''))}", small)]
     doc.build(story)
@@ -225,39 +225,39 @@ def build_html(data: dict, cfg: dict, brand: dict, recommendation_md: str | None
         rows.append(f"""
         <tr class="{'hl' if is_l4l else ''}">
           <td class="co">{esc(t['label'])}</td>
-          <td class="num">{hk(t['total_hkd'])}{' <span class="tag">表面最平</span>' if is_head else ''}</td>
+          <td class="num">{hk(t['total_hkd'])}{' <span class="tag">Lowest stated</span>' if is_head else ''}</td>
           <td class="num">{('+ ' + hk(fill_sum)) if fill_sum else '—'}</td>
-          <td class="num strong">{hk(r['like_for_like_hkd'])}{' <span class="tag ok">可比較最平</span>' if is_l4l else ''}</td>
-          <td>{t['duration_weeks'] or '—'} 週</td>
+          <td class="num strong">{hk(r['like_for_like_hkd'])}{' <span class="tag ok">Lowest like-for-like</span>' if is_l4l else ''}</td>
+          <td>{t['duration_weeks'] or '—'} weeks</td>
           <td>{t['deposit_pct'] if t['deposit_pct'] is not None else '—'}%</td>
-          <td>{(f'{wm:g} 個月' if wm is not None else '—')}</td>
-          <td>{t['validity_days'] or '—'} 天</td>
-          <td><span class="pill {flag_cls}">{len(r['flags'])} 項</span></td>
+          <td>{(f'{wm:g} months' if wm is not None else '—')}</td>
+          <td>{t['validity_days'] or '—'} days</td>
+          <td><span class="pill {flag_cls}">{len(r['flags'])}</span></td>
         </tr>""")
 
     cards = []
     for t, r in results:
         fills = "".join(
-            f"<li><b>{esc(f['label'])}</b>：+{hk(f['benchmark_hkd'])}<span class='muted'>（估算 · 基準 {esc(f['benchmark_ref'])}）</span>"
-            f"<div class='evidence'>證據：「{esc(f['evidence'][:70])}」</div></li>" for f in r["fills"]
-        ) or "<li class='muted'>無 —— 分項已覆蓋全部基準範圍</li>"
-        flags = "".join(f"<li>{esc(x)}</li>" for x in r["flags"]) or "<li class='muted'>未見</li>"
+            f"<li><b>{esc(f['label'])}</b>: +{hk(f['benchmark_hkd'])}<span class='muted'> (estimate · basis: {esc(f['benchmark_ref'])})</span>"
+            f"<div class='evidence'>Evidence: “{esc(f['evidence'][:70])}”</div></li>" for f in r["fills"]
+        ) or "<li class='muted'>None — the line items cover the whole benchmark scope</li>"
+        flags = "".join(f"<li>{esc(x)}</li>" for x in r["flags"]) or "<li class='muted'>None found</li>"
         cards.append(f"""
         <section class="card">
           <h3>{esc(t['label'])} <span class="muted small">{esc(t['company'])}</span></h3>
-          <div class="kv"><span>表面總價</span><b>{hk(t['total_hkd'])}</b><span>可比較總成本</span><b>{hk(r['like_for_like_hkd'])}</b></div>
+          <div class="kv"><span>Stated total</span><b>{hk(t['total_hkd'])}</b><span>Like-for-like total</span><b>{hk(r['like_for_like_hkd'])}</b></div>
           <div class="two">
-            <div><h4>補回不包括項目</h4><ul>{fills}</ul></div>
-            <div><h4>風險條款</h4><ul>{flags}</ul><h4>付款</h4><p class="small">{esc(t['payment_terms'] or '—')}</p></div>
+            <div><h4>Add-back of exclusions</h4><ul>{fills}</ul></div>
+            <div><h4>Risk clauses</h4><ul>{flags}</ul><h4>Payment</h4><p class="small">{esc(t['payment_terms'] or '—')}</p></div>
           </div>
         </section>""")
 
     rec_html = md_to_html(recommendation_md) if recommendation_md else \
-        "<p class='muted'>（建議初稿待 agent 依 SKILL.md 第 3 步填寫）</p>"
+        "<p class='muted'>(Recommendation draft to be written by the agent under SKILL.md step 3)</p>"
     logo_img = f'<img class="logo" src="data:image/png;base64,{logo_b64}" alt="{esc(brand["name"])}">' if logo_b64 else ""
 
-    return f"""<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8">
-<title>標書比較報告 — {esc(cfg['project'])}</title>
+    return f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
+<title>Tender Comparison Report — {esc(cfg['project'])}</title>
 <style>
   @page {{ size: A4; margin: 14mm 14mm 16mm; }}
   * {{ box-sizing: border-box; }}
@@ -271,8 +271,8 @@ def build_html(data: dict, cfg: dict, brand: dict, recommendation_md: str | None
   h3 {{ margin: 0 0 4px; font-size: 11.5pt; color: {D}; }}
   h4 {{ margin: 8px 0 4px; font-size: 9.5pt; color: {P}; text-transform: uppercase; letter-spacing: .06em; }}
   table {{ border-collapse: collapse; width: 100%; font-size: 9.5pt; }}
-  th {{ background: {S}; color: #fff; padding: 7px 8px; text-align: left; font-weight: 700; }}
-  td {{ padding: 7px 8px; border-bottom: 1px solid #E5E7EB; vertical-align: top; }}
+  th {{ background: {S}; color: #fff; padding: 7px 5px; text-align: left; font-weight: 700; }}
+  td {{ padding: 7px 5px; border-bottom: 1px solid #E5E7EB; vertical-align: top; }}
   tr.hl td {{ background: {L}; }}
   td.co {{ font-weight: 700; white-space: nowrap; }}
   td.num {{ text-align: right; white-space: nowrap; }}
@@ -296,28 +296,28 @@ def build_html(data: dict, cfg: dict, brand: dict, recommendation_md: str | None
   .foot {{ margin-top: 12px; font-size: 8pt; color: #6B7280; display: flex; justify-content: space-between; border-top: 1px solid #E5E7EB; padding-top: 6px; }}
 </style></head><body>
 <div class="band">
-  <div><h1>標書比較報告</h1><div class="sub">{esc(cfg['project'])}</div></div>
+  <div><h1>Tender Comparison Report</h1><div class="sub">{esc(cfg['project'])}</div></div>
   {logo_img}
 </div>
-<div class="draft">DRAFT · 待審批</div>
-<p class="meta">產生日期 {today} · 由 tender-comparison-agent 以確定性工具產生 · 補回項目為估算，基準：{esc(cfg['benchmark_source'])}</p>
+<div class="draft">DRAFT · Awaiting approval</div>
+<p class="meta">Generated {today} by tender-comparison-agent with deterministic tools · Add-backs are estimates. Basis: {esc(cfg['benchmark_source'])}</p>
 
-<h2>一、同一比較基準</h2>
+<h2>1. Like-for-like basis</h2>
 <table>
-  <tr><th>公司</th><th style="text-align:right">表面總價</th><th style="text-align:right">補回不包括項目</th><th style="text-align:right">可比較總成本</th><th>工期</th><th>訂金</th><th>保修</th><th>有效期</th><th>風險標記</th></tr>
+  <tr><th>Company</th><th style="text-align:right">Stated total</th><th style="text-align:right">Add-back</th><th style="text-align:right">Like-for-like</th><th>Duration</th><th>Deposit</th><th>Warranty</th><th>Validity</th><th>Flags</th></tr>
   {''.join(rows)}
 </table>
-<p class="meta">表面最平：<b>{esc(cheapest_headline)}</b> · 補回不包括項目後最平：<b>{esc(cheapest_l4l)}</b> · 風險標記最多：<b>{esc(most_flags)}</b></p>
+<p class="meta">Lowest stated total: <b>{esc(cheapest_headline)}</b> · Lowest after add-backs: <b>{esc(cheapest_l4l)}</b> · Most risk flags: <b>{esc(most_flags)}</b></p>
 
-<h2>二、每份標書：補回明細與風險條款</h2>
+<h2>2. Each tender: add-back detail and risk clauses</h2>
 {''.join(cards)}
 
-<h2>三、建議（初稿）</h2>
+<h2>3. Recommendation (draft)</h2>
 <div class="rec">{rec_html}</div>
 
 <div class="gate">
-  <b>審批關卡 · Human-IN</b> — 本報告不構成中標決定。決定人請確認補回估算、向投標者澄清（由人發出）、然後決定並簽名。
-  <div class="sig"><div>審核人 / 決定人</div><div>簽名</div><div>日期</div></div>
+  <b>Approval gate · Human-IN</b> — This report is not an award decision. The decision-maker confirms the add-back estimates, has any clarification sent to bidders by a person, then decides and signs.
+  <div class="sig"><div>Reviewer / decision-maker</div><div>Signature</div><div>Date</div></div>
 </div>
 <div class="foot"><span>{esc(brand['name'])} · Tender Comparison Agent</span><span>{esc(brand.get('footer', ''))}</span></div>
 </body></html>"""

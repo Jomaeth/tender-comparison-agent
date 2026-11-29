@@ -1,101 +1,113 @@
 # tender-comparison-agent
 
-Agent skill：將同一項工程嘅多份標書（PDF）砌返同一比較基準，標出風險條款，出一份 **OpenDeedigital 風格嘅 A4 PDF 比較報告**（連建議初稿同審批簽名欄）。AI 起草，人決定。
+Agent skill: put several tender PDFs for the same job onto one comparison basis, flag the risk clauses, and produce an **OpenDeedigital-styled A4 PDF comparison report** (with a recommendation draft and an approval signature block). AI drafts; a person decides. No winning bidder is named.
 
-## Skill layers 技能層級 (EN / 繁中)
-
-| Layer 層 | File 檔案 | English | 繁體中文 |
-|---|---|---|---|
-| 1 | [`PROJECT.md`](PROJECT.md) | Work context: purpose, files, data handling, environment, how to open in Codex. | 工作背景：目的、檔案、資料處理、環境、於 Codex 開啟的方法。 |
-| 2 | [`AGENT.md`](AGENT.md) | Role, permissions, and how the model is constrained. | 角色、權限，以及模型如何受到約束。 |
-| 3 | [`SKILL.md`](SKILL.md) | Ordered procedure; every step tagged `[DET]` deterministic Python, `[LLM]` bounded LLM, `[HUM]` human gate, `[CFG]` configuration. | 有序程序；每步標示 `[DET]` 確定性 Python、`[LLM]` 受限 LLM、`[HUM]` 人手關卡、`[CFG]` 設定。 |
-
-**Data policy 資料政策：** this repository holds instructions, tools and configuration only. Demonstration tender PDFs and generated reports stay on the presenter's machine (`input/` and `outputs/` are git-ignored).
-本 repo 僅存放指令、工具及設定；示範標書 PDF 及所生成報告只存放於講者本機（`input/` 與 `outputs/` 已被 git 排除）。
+**Data policy:** this repository holds instructions, tools and configuration only. Demonstration tender PDFs and generated reports stay on the presenter's machine (`input/` and `outputs/` are git-ignored).
 
 ## Structure
 
 ```
 tender-comparison-agent/
-├── PROJECT.md                      [md]      Layer 1 · 工作背景
-├── AGENT.md                        [md]      Layer 2 · 角色與權限
-├── SKILL.md                        [md]      Layer 3 · 程序（每步標 DET / LLM / HUM / CFG）
-├── AGENTS.md                       [md]      Codex / agent 入口 → 指向以上三個檔案
+├── PROJECT.md                      [md]      Layer 1 · work context
+├── AGENT.md                        [md]      Layer 2 · role and permissions
+├── SKILL.md                        [md]      Layer 3 · procedure (each step tagged DET / LLM / HUM / CFG)
+├── AGENTS.md                       [md]      Codex / agent entry point, pointing to the three files above
+├── README.md                       [md]      this overview
 ├── workflows/
-│   └── tender_comparison.md        [md]      人做法 SOP —— skill 跟呢份寫
-├── tools/                          [python]  3 個 deterministic tool
+│   └── tender_comparison.md        [md]      the human SOP the skill was written from
+├── tools/                          [python]  3 deterministic tools
 │   ├── extract_tenders.py                    1 EXTRACT
 │   ├── compare_tenders.py                    2 COMPARE
-│   └── render_comparison_pdf.py              3 RENDER → PDF
+│   └── render_comparison_pdf.py              3 RENDER to PDF
 ├── config/
-│   ├── scope_benchmarks.json       [config]  範圍項目 · 基準價 · 風險規則
-│   └── brand.json                  [config]  OpenDeedigital 品牌色 · 字體 · logo
+│   ├── scope_benchmarks.json       [config]  scope items · benchmark prices · risk rules
+│   └── brand.json                  [config]  OpenDeedigital colours · fonts · logo
 ├── brand_assets/ODD Logo.png       [asset]
-├── input/tenders/                  [input]   標書 PDF —— 唔會 commit
-└── outputs/                        [output]  tool 同 agent 寫入嘅位置；最終係 .pdf
+├── requirements.txt                [text]    Python packages
+├── input/tenders/                  [input]   tender PDFs, never committed
+└── outputs/                        [output]  where the tools and the agent write; the final file is a .pdf
 ```
 
-## 邊啲係 .md，邊啲係 python
+| File or folder | What it is | 中文說明 |
+|---|---|---|
+| [`PROJECT.md`](PROJECT.md) | Layer 1: purpose, files, data handling, environment, how to open in Codex. | 第一層（工作背景）：說明目的、檔案、資料處理方式、執行環境及於 Codex 開啟的方法。 |
+| [`AGENT.md`](AGENT.md) | Layer 2: role, permissions, and how the model is constrained. | 第二層（角色與權限）：界定代理的身分、可為與不可為之事，以及對模型的約束方式。 |
+| [`SKILL.md`](SKILL.md) | Layer 3: ordered procedure; every step is tagged `[DET]` deterministic Python, `[LLM]` bounded LLM, `[HUM]` human gate or `[CFG]` configuration. | 第三層（執行程序）：按次序列出各步驟，並標示其屬確定性程式、受限模型、人手關卡或設定。 |
+| [`AGENTS.md`](AGENTS.md) | Entry point that Codex and similar agents load automatically. | 入口檔案：Codex 及同類代理工具自動載入，並指引其閱讀上述三個檔案。 |
+| `README.md` | This overview. | 本儲存庫的總覽說明。 |
+| [`workflows/tender_comparison.md`](workflows/tender_comparison.md) | The human standard operating procedure that `SKILL.md` follows. | 人手標準作業程序，為 `SKILL.md` 的編寫依據。 |
+| `tools/extract_tenders.py` | Tool 1: reads each tender PDF and extracts price, line items, terms and notes. | 工具一（抽取）：讀取每份標書 PDF，抽取總價、分項、條款及附註。 |
+| `tools/compare_tenders.py` | Tool 2: adds excluded scope back at benchmark prices and applies the risk rules. | 工具二（比較）：以基準價補回標書不包括的範圍，並套用風險規則。 |
+| `tools/render_comparison_pdf.py` | Tool 3: builds the branded A4 report and prints it to PDF. | 工具三（輸出）：按模板生成品牌化 A4 報告並輸出為 PDF。 |
+| `config/scope_benchmarks.json` | Required scope items, benchmark prices with their basis, and risk thresholds. | 設定檔：載列必需範圍項目、基準價及其依據，以及風險門檻。 |
+| `config/brand.json` | Colours, fonts, logo path and footer of the report. | 設定檔：載列報告的色彩、字體、標誌路徑及頁腳。 |
+| `brand_assets/ODD Logo.png` | Logo printed on the report. | 報告所用的公司標誌。 |
+| `requirements.txt` | Python packages the tools can use. | 工具可使用的 Python 套件清單。 |
+| `input/tenders/` | Tender PDFs, one per bidder. Local only; see [`input/README.md`](input/README.md). | 標書存放位置（每名投標者一份 PDF）；僅存於本機，不提交至版本控制。 |
+| `outputs/` | Everything the tools and the agent write. Local only. | 工具及代理的唯一寫入位置；內容僅存於本機。 |
+| `.gitignore` | Keeps tender documents and generated reports out of Git. | 排除標書文件及生成報告，使其不會提交至 Git。 |
 
-| 類型 | 檔案 | 邊個寫 | 作用 |
+## Which parts are .md and which are Python
+
+| Type | Files | Written by | Role |
 |---|---|---|---|
-| `.md` | `SKILL.md` | 識睇標書嘅人 | 話俾 agent 聽：目標、規則、幾時用邊個 tool、幾時停、交付格式 |
-| `.md` | `workflows/tender_comparison.md` | 同上 | 人手做法逐步寫低（SOP）；SKILL.md 係佢嘅 agent 版 |
-| `.py` | `tools/*.py` | 開發者 | 確定性運算同模板：同一輸入永遠同一輸出，冇 model、冇上網 |
-| `.json` | `config/*.json` | 識睇標書嘅人 / 品牌負責人 | 業務參數同品牌：改呢度，唔使改 code |
+| `.md` | `SKILL.md` | Someone who knows how to read tenders | Tells the agent the objective, the rules, which tool to use when, when to stop, and the delivery format |
+| `.md` | `workflows/tender_comparison.md` | Same person | The manual method written step by step (SOP); `SKILL.md` is its agent version |
+| `.py` | `tools/*.py` | Developer | Deterministic calculation and templating: the same input always gives the same output; no model, no network |
+| `.json` | `config/*.json` | Tender practitioner / brand owner | Business parameters and brand: change these without changing code |
 
-## Deterministic tools — 3 個
+## Deterministic tools
 
-| # | Tool | 讀 | 寫 | 做乜 |
+| # | Tool | Reads | Writes | Does |
 |---|---|---|---|---|
-| 1 | `extract_tenders.py` | `input/tenders/*.pdf` | `outputs/tenders_extracted.json` | 每份 PDF 抽：公司、總價、分項、工期、訂金、付款、保修、有效期、附註 |
-| 2 | `compare_tenders.py` | JSON + `scope_benchmarks.json` | `outputs/tender_comparison.md` | 補回不包括項目（列明來源嘅基準價）→ 可比較總成本；風險標記；待澄清清單 |
-| 3 | `render_comparison_pdf.py` | JSON + 建議 md + `brand.json` + logo | `outputs/tender_comparison_report.html` → **`.pdf`** | OpenDeedigital 風格 A4 報告：品牌色帶、比較表、每份標書卡、建議、審批簽名欄 |
+| 1 | `extract_tenders.py` | `input/tenders/*.pdf` | `outputs/tenders_extracted.json` | From each PDF: company, total price, line items, duration, deposit, payment, warranty, validity, notes |
+| 2 | `compare_tenders.py` | JSON + `scope_benchmarks.json` | `outputs/tender_comparison.md` | Adds excluded items back (at benchmark prices with a stated basis) to give a like-for-like total; risk flags; points to clarify |
+| 3 | `render_comparison_pdf.py` | JSON + recommendation `.md` + `brand.json` + logo | `outputs/tender_comparison_report.html` and **`.pdf`** | OpenDeedigital-styled A4 report: colour band, comparison table, one card per tender, recommendation, approval signature block |
 
-## Output 點樣產生
+## How the output is produced
 
 ```
 input/tenders/*.pdf
-   │  1 extract_tenders.py                                  (python · 確定性)
+   │  1 extract_tenders.py                                  (python · deterministic)
    ▼
 outputs/tenders_extracted.json
-   │  2 compare_tenders.py + scope_benchmarks.json          (python · 確定性)
+   │  2 compare_tenders.py + scope_benchmarks.json          (python · deterministic)
    ▼
-outputs/tender_comparison.md          ← 比較表、補回明細、風險條款
-   │  agent 讀表，跟 SKILL.md 第 3 步                        (model · 起草)
+outputs/tender_comparison.md          ← comparison table, add-back detail, risk clauses
+   │  the agent reads the table and follows SKILL.md step 3 (model · drafting)
    ▼
-outputs/tender_recommendation.md      ← ≤150 字建議初稿
-   │  3 render_comparison_pdf.py + brand.json + logo        (python · 模板 → headless Chrome 印 PDF)
+outputs/tender_recommendation.md      ← recommendation draft, 150 words at most
+   │  3 render_comparison_pdf.py + brand.json + logo        (python · template, printed by headless Chrome)
    ▼
-outputs/tender_comparison_report.pdf  ← 最終交付（A4 · OpenDeedigital 風格 · DRAFT · 簽名欄）
+outputs/tender_comparison_report.pdf  ← final deliverable (A4 · OpenDeedigital style · DRAFT · signature block)
    │
    ▼
-人：確認基準 · 向投標者澄清 · 決定 · 簽名                     (gate)
+A person: confirms the basis · clarifies with bidders · decides · signs   (gate)
 ```
 
-數字全部由 python 計；model 只讀表同寫建議，每個數字要引返出處；版面由模板同品牌 config 決定，唔係 model 決定。
+All figures are calculated by Python. The model only reads the table and writes the recommendation, and every figure it quotes must point back to its source. The layout is decided by the template and the brand configuration, not by the model.
 
 ## Run
 
 ```bash
-pip install -r requirements.txt          # pymupdf；PDF 需要本機有 Chrome 或 Edge
-# 放標書 PDF 入 input/tenders/
+pip install -r requirements.txt          # PDF output also uses a local Chrome or Edge
+# put the tender PDFs in input/tenders/
 python tools/extract_tenders.py
 python tools/compare_tenders.py
-# （agent 寫 outputs/tender_recommendation.md）
+# (the agent writes outputs/tender_recommendation.md)
 python tools/render_comparison_pdf.py
 ```
 
-用 agent（Codex / Claude Code）開呢個 folder，佢會讀 `AGENTS.md → SKILL.md`，然後：
+Open this folder with an agent (Codex / Claude Code). It reads `AGENTS.md`, which leads to `SKILL.md`. Then enter:
 
 ```
-跟住 SKILL.md 做：比較 input/tenders 入面嘅標書，出 PDF 比較報告。
+Follow SKILL.md: compare the tenders in input/tenders and produce the PDF comparison report. Do not name a winner.
 ```
 
 ## Input data
 
-`input/` 唔會 commit —— 標書係項目文件。示範用嘅三份 dummy 標書另外提供（zip），放入 `input/tenders/` 即可。
+`input/` is never committed: tenders are project documents. The three fictional tenders used in the demonstration are provided separately (zip); put them in `input/tenders/`. They are written in Chinese, so the parsing patterns and benchmark keywords are Chinese, and text quoted from the tenders appears in the report as written.
 
 ## Requirements
 
-Python 3.10+。讀 PDF：PyMuPDF / pypdf / pdfminer.six / poppler `pdftotext` 任何一個（tool 自動揀）。出 PDF：本機 Chrome / Edge，冇就 reportlab（內置中文字體）。冇 API key、冇網絡需求、唔使額外下載。
+Python 3.10+. To read PDFs, any one of PyMuPDF / pypdf / pdfminer.six / poppler `pdftotext` (the tool picks one). To produce the PDF, a local Chrome or Edge; otherwise reportlab (built-in CJK font). No API key, no network and no extra download are needed at run time.
