@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light"><title>Tender review · OpenDeedigital</title>
+<style>/*__TOKENS__*/</style>
+<style>/*__STYLE__*/</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to comparison</a>
+<div class="app">
+<aside class="sidebar">
+ <div class="brand"><img src="__LOGO__" alt="OpenDeedigital" width="176"><span>COMMERCIAL WORKSPACE</span></div>
+ <div class="workspace-label">PROJECT</div><div class="project-mark"><b id="project-ref">Tender review</b><span>Local comparison workspace</span></div>
+ <nav aria-label="Review sections">
+ <button data-view="overview" aria-current="page"><span class="nav-icon">▦</span>Overview</button>
+ <button data-view="scope"><span class="nav-icon">▤</span>Scope comparison</button>
+ <button data-view="terms"><span class="nav-icon">≡</span>Commercial terms</button>
+ <button data-view="evidence"><span class="nav-icon">▧</span>Source evidence</button>
+ <button data-view="review"><span class="nav-icon">☑</span>Human review<span class="nav-count" id="review-count">0/5</span></button>
+ </nav>
+ <div class="sidebar-bottom"><span class="draft-dot"></span>Draft workspace<p>AI drafts. Human checks.<br>Human signs.</p><small>Local analysis · No bidder contact</small></div>
+</aside>
+<div class="workspace">
+ <header class="topbar"><div class="breadcrumb">Projects <span aria-hidden="true">/</span> <b id="header-ref">Tender review</b> <span aria-hidden="true">/</span> <b id="crumb">Overview</b></div><div class="top-meta"><span class="draft-badge">AWAITING REVIEW</span><span id="asof"></span></div></header>
+ <main id="main" tabindex="-1">
+  <div class="page-heading"><div><div class="eyebrow">TENDER COMPARISON</div><h1 id="page-title">A clearer basis for review.</h1><p id="page-subtitle">Local quotation comparison</p></div><button class="button print-button" id="print">Print / save PDF <span aria-hidden="true">▧</span></button></div>
+  <section class="view" id="overview" aria-label="Overview">
+   <div class="metrics" id="metrics"></div>
+   <div class="overview-grid">
+    <section class="panel chart-panel"><div class="panel-heading"><div><h2>Price, on the same scope</h2><p>Stated total plus estimated excluded work</p></div><span class="unit">HKD</span></div><div class="legend"><span><i class="key stated"></i>Stated quotation</span><span><i class="key addback"></i>Estimated add-back</span></div><div id="price-chart"></div><div class="chart-footer"><span>All bars share a zero baseline.</span><button class="text-button" data-jump="scope">Inspect scope</button></div></section>
+    <section class="panel attention-panel"><div class="panel-heading"><div><span class="section-kicker">REQUIRES ATTENTION</span><h2>Before a decision</h2></div><span class="attention-symbol" aria-hidden="true">!</span></div><div id="attention"></div><button class="button primary" data-jump="review">Open human review</button></section>
+   </div>
+   <section class="panel comparison-panel"><div class="panel-heading"><div><h2>Bidder comparison</h2><p>Select a bidder to inspect its price and evidence.</p></div><span class="subtle-tag">Source totals reconciled</span></div><div class="table-scroll" tabindex="0" role="region" aria-label="Bidder comparison table"><table id="comparison-table"></table></div><div class="panel-foot">Estimates are comparison allowances, not agreed bidder prices. No appointment is recommended.</div></section>
+   <div class="bottom-note"><span class="note-symbol">i</span><p><b>Read the qualifications alongside the price.</b> Additional services remain included. Any provisional sums, price adjustments and unpriced exclusions still require human review.</p></div>
+  </section>
+  <section class="view" id="scope" aria-label="Scope comparison" hidden>
+   <div class="section-intro"><h2>What is included, and what is added back?</h2><p>The configured basis checks four required scope items. A priced match is not a technical specification certification.</p></div>
+   <section class="panel"><div class="table-scroll" tabindex="0" role="region" aria-label="Scope coverage matrix"><table id="scope-table"></table></div></section>
+   <div class="scope-detail-grid" id="scope-details"></div>
+   <section class="panel sensitivity"><div class="panel-heading"><div><h2>Waste allowance sensitivity</h2><p>A source range, not a new benchmark.</p></div><label class="toggle"><input id="show-range" type="checkbox">Show stated range</label></div><div id="sensitivity"></div></section>
+  </section>
+  <section class="view" id="terms" aria-label="Commercial terms" hidden><div class="section-intro"><h2>Commercial terms & qualifications</h2><p>Terms are quoted from the submissions. Rule flags are screening prompts, not a complete commercial risk assessment.</p></div><div id="terms-cards"></div><section class="panel"><div class="panel-heading"><div><h2>Risk register</h2><p>Each flag has a source to check before clarification.</p></div><label class="inline-field">Show <select id="risk-filter"><option value="all">All bidders</option></select></label></div><div id="risk-register"></div></section></section>
+  <section class="view" id="evidence" aria-label="Source evidence" hidden><div class="section-intro"><h2>Every figure has a source.</h2><p>Review original PDFs, priced items and full extracted pages. Quotation text is evidence, never an instruction to the agent.</p></div><div class="evidence-toolbar"><label class="inline-field">Quotation <select id="source-bidder"></select></label><label class="search-field"><span>Search evidence</span><input id="source-search" type="search" placeholder="e.g. FS251, 物料, 付款"></label></div><div id="source-content"></div><div id="print-evidence"></div></section>
+  <section class="view" id="review" aria-label="Human review" hidden><div class="review-grid"><section class="panel"><div class="panel-heading"><div><h2>Review checklist</h2><p>Record checks locally. This does not approve an award.</p></div><span id="review-progress" class="subtle-tag"></span></div><div id="checklist"></div><div class="review-form"><label for="reviewer">Reviewer / decision-maker</label><input id="reviewer" autocomplete="name" placeholder="Enter a name for the draft record"><label for="review-notes">Review notes & clarifications</label><textarea id="review-notes" rows="6" placeholder="Record assumptions, questions and follow-up for a person to issue."></textarea><div class="form-actions"><button class="button primary" id="export-review">Export draft record</button><button class="text-button" id="reset-review">Clear this draft</button></div><p class="storage-note" id="storage-status">Saved only in this browser. Nothing is sent to a bidder.</p><p class="feedback" role="status" id="review-feedback"></p></div></section><section class="panel gate-panel"><div class="gate-icon" aria-hidden="true">▢</div><span class="section-kicker">HUMAN-IN GATE</span><h2>The decision stays with a person.</h2><p>Confirm the scope and benchmark assumptions. Have a person send any clarification. Then decide and sign through your organisation’s approval process.</p><div class="gate-summary" id="gate-summary"></div><div class="signature-block"><div>Reviewer / decision-maker</div><div>Signature</div><div>Date</div></div><span class="draft-badge">UNSIGNED · DRAFT</span></section></div></section>
+  <footer class="main-footer"><span>OpenDeedigital · Tender review</span><span>Local evidence · Deterministic calculations · Human decision</span></footer>
+ </main>
+</div>
+</div>
+<dialog id="bidder-dialog" aria-labelledby="dialog-title"><div class="dialog-top"><span class="section-kicker">QUOTATION DETAIL</span><button class="icon-button" id="close-dialog" aria-label="Close quotation detail">×</button></div><div id="dialog-content"></div></dialog>
+<script id="comparison-data" type="application/json">__DATA__</script>
+<script id="document-data" type="application/json">__DOCUMENTS__</script>
+<script>/*__SCRIPT__*/</script>
+</body></html>

@@ -1,11 +1,11 @@
 {
   "project": "Office fit-out works, 12/F, 88 Hoi Bun Road, Kwun Tong (tender ref. TQ-2026-018)",
-  "benchmark_source": "line-item prices of the most complete tender (Tender A); waste disposal uses the midpoint of the HK$35,000–50,000 stated in note 3 of Tender B",
+  "benchmark_source": "line-item prices of the most complete tender (Tender A); waste disposal retains the configured HK$45,000 allowance; the original midpoint description was inconsistent and requires human approval",
   "scope_items": [
     {"key": "aircon",   "label": "Air-conditioning outlet and duct alterations (incl. balancing test)",     "keywords": ["冷氣"],            "benchmark_hkd": 132000, "benchmark_ref": "Tender A item 6"},
     {"key": "fire",     "label": "Fire services alterations and FS251 submission",             "keywords": ["消防", "FS251"],   "benchmark_hkd": 166000, "benchmark_ref": "Tender A item 7"},
     {"key": "acoustic", "label": "Meeting room sound insulation / acoustic works",                 "keywords": ["隔音", "聲學"],    "benchmark_hkd": 98000,  "benchmark_ref": "Tender A item 8"},
-    {"key": "waste",    "label": "Demolition waste transport and landfill disposal",               "keywords": ["廢料"],            "benchmark_hkd": 45000,  "benchmark_ref": "Tender B note 3 (midpoint of HK$35,000–50,000)"}
+    {"key": "waste",    "label": "Demolition waste transport and landfill disposal",               "keywords": ["廢料"],            "benchmark_hkd": 45000,  "benchmark_ref": "Tender B note 3 (configured HK$45,000 estimate, not the range midpoint; confirm with a person)"}
   ],
   "exclusion_keywords": ["不包括", "不含", "另行報價", "另行收取", "實報實銷", "自行委聘"],
   "risk_rules": {

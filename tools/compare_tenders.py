@@ -89,6 +89,9 @@ def main() -> int:
     data = json.loads(_resolve(a.extracted).read_text(encoding="utf-8"))
     cfg = json.loads(_resolve(a.config).read_text(encoding="utf-8"))
     tenders = data["tenders"]
+    for t in tenders:
+        if t.get("total_source") != "stated" or not t.get("line_items") or t.get("total_hkd") != t.get("line_items_sum_hkd"):
+            raise ValueError("Human review required: stated total missing or unreconciled in " + t.get("file", "unknown source"))
     results = [(t, assess(t, cfg)) for t in tenders]
     cheapest_headline = min(tenders, key=lambda t: t["total_hkd"] or 1e12)["label"]
     cheapest_l4l = min(results, key=lambda tr: tr[1]["like_for_like_hkd"])[0]["label"]

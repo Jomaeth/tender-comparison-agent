@@ -25,3 +25,14 @@ input/*
 !input/tenders/
 input/tenders/*
 !input/tenders/.gitkeep
+
+# Local evidence, generated dashboards/reports and review records never belong in Git.
+*.pdf
+*.zip
+**/qa/
+docs/VALIDATION.md
+tenders_extracted.json
+comparison_data.json
+run_manifest.json
+*_results.json
+tender_review_draft.json

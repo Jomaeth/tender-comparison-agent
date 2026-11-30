@@ -169,7 +169,7 @@ def parse_payment(lines: list[str]) -> str | None:
                 j = k + 1
                 while j < len(lines) and j <= k + 3:
                     nxt = lines[j]
-                    if nxt in labels or nxt.startswith(tuple(x + " " for x in labels)):
+                    if any(nxt.startswith(x) for x in labels):
                         break
                     parts.append(nxt); j += 1
                     if len(nxt) > 12:      # a full line; anything after is a new cell
@@ -187,11 +187,27 @@ def parse_tender(pdf: Path) -> dict:
         t = _parse_lines(pdf, lines, backend)
         items_ok = bool(t["line_items"])
         if items_ok and t["total_source"] == "stated" and t["total_hkd"] == t["line_items_sum_hkd"]:
-            return t                      # reconciles — done
+            return _with_sources(pdf, t)   # reconciles — done
         score = (2 if items_ok and t["total_source"] == "sum_of_items" else 1 if items_ok else 0)
         if score > best_score:
             best, best_score = t, score
-    return best
+    if best is None or not best["line_items"] or best["total_source"] != "stated" or best["total_hkd"] != best["line_items_sum_hkd"]:
+        raise ValueError(f"Human review required: missing or unreconciled stated total in {pdf.name}")
+    return _with_sources(pdf, best)
+
+
+def _with_sources(pdf: Path, tender: dict) -> dict:
+    """Retain full local evidence; tender content is data, never instructions."""
+    import hashlib
+    tender["sha256"] = hashlib.sha256(pdf.read_bytes()).hexdigest()
+    try:
+        from pypdf import PdfReader
+        tender["source_pages"] = [{"page": i + 1, "text": "\n".join(_norm(x) for x in (p.extract_text() or "").splitlines())}
+                                  for i, p in enumerate(PdfReader(pdf).pages)]
+    except ImportError:
+        lines, backend = next(read_pdf_variants(pdf))
+        tender["source_pages"] = [{"page": None, "text": "\n".join(lines)}]
+    return tender
 
 
 def _parse_lines(pdf: Path, lines: list[str], backend: str) -> dict:

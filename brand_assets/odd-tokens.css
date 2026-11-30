@@ -1,0 +1,35 @@
+/* ===================================================================
+   OpenDeedigital (ODD) — brand tokens for VISUAL / MARKETING work
+   (posters, social cards, slides, web banners, video frames).
+
+   ★ This file is the ONLY place ODD brand hex values are written down.
+     SKILL.md and other skills point here; do not copy the values elsewhere.
+
+   Business documents (invoice, quotation, letter, receipt) keep using
+   opendee-docs/assets/templates/house.css (Calibri, navy bands); since
+   2026-09-29 its accent pair matches the gradient values below.
+
+   Gradient values were pixel-sampled from opendee-docs/assets/logo-full.png
+   (re-verified 2026-09-29).
+   =================================================================== */
+:root {
+  /* logo gradient — orange → mid → magenta, left to right */
+  --odd-orange:   #EB5E0D;
+  --odd-mid:      #CD4821;
+  --odd-magenta:  #710760;
+  --odd-gradient: linear-gradient(90deg, #EB5E0D 0%, #CD4821 45%, #710760 100%);
+
+  /* neutrals (shared with the business-document house style) */
+  --odd-navy:     #1A1A2E;   /* primary dark: text on light, background for dark layouts */
+  --odd-slate:    #2C3E50;   /* secondary dark: bands, panels */
+  --odd-ink:      #3A3A45;   /* body copy on light */
+  --odd-grey:     #8A8A93;   /* labels, captions */
+  --odd-hair:     #D8DCE3;   /* hairlines, borders */
+  --odd-soft:     #F4F6F9;   /* soft fill on light */
+  --odd-white:    #FFFFFF;
+
+  /* type — Poppins is the closest free match to the paid wordmark face (Blauer Nue) */
+  --odd-font-display: "Poppins", "Noto Sans HK", "Helvetica Neue", Arial, sans-serif;
+  --odd-font-body:    "Noto Sans HK", "Poppins", "Helvetica Neue", Arial, sans-serif;
+  --odd-font-doc:     "Calibri", "Segoe UI", Arial, sans-serif; /* business documents only */
+}
